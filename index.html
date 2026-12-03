@@ -1087,6 +1087,7 @@ function renderResults(data) {
   }
 
   document.getElementById('itemsGrid').innerHTML = html;
+  localStorage.setItem('shared_nursing_assessment', document.getElementById('itemsGrid').innerText);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
