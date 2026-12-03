@@ -1100,6 +1100,55 @@ function resetForm() {
   document.getElementById('analyzeBtn').disabled = false;
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
+  // ▼ 14koumoku 機能追加（APIキー自動保存 ＆ テキスト保存ボタン自動挿入）
+window.addEventListener('DOMContentLoaded', () => {
+  // 1. APIキー入力欄を探して保存済みキーを自動復元＆入力時に自動保存
+  const keyInput = document.querySelector('input[type="password"], input[id*="api" i], input[id*="key" i]');
+  if (keyInput) {
+    const savedKey = localStorage.getItem('gemini_api_key');
+    if (savedKey && !keyInput.value) {
+      keyInput.value = savedKey;
+    }
+    keyInput.addEventListener('input', () => {
+      localStorage.setItem('gemini_api_key', keyInput.value.trim());
+    });
+  }
+
+  // 2. 結果表示エリア（itemsGrid）の上に「テキスト保存・コピー・関連図連携」バーを追加
+  const grid = document.getElementById('itemsGrid');
+  if (grid && grid.parentNode) {
+    const bar = document.createElement('div');
+    bar.style.cssText = 'display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; align-items:center;';
+    bar.innerHTML = `
+      <button type="button" onclick="downloadAssessmentTxt()" style="padding:8px 14px; background:#16a085; color:#fff; border:none; border-radius:6px; font-weight:bold; cursor:pointer;">📄 テキスト(.txt)で保存</button>
+      <button type="button" onclick="copyAssessmentText()" style="padding:8px 14px; background:#0288d1; color:#fff; border:none; border-radius:6px; font-weight:bold; cursor:pointer;">📋 テキストをコピー</button>
+      <a href="https://masayukiosato-ops.github.io/kanrenzu/" target="_blank" style="padding:8px 14px; background:#d81b60; color:#fff; text-decoration:none; border-radius:6px; font-weight:bold;">🩺 この結果で関連図を作る →</a>
+    `;
+    grid.parentNode.insertBefore(bar, grid);
+  }
+});
+
+// テキストファイル（.txt）としてダウンロード
+function downloadAssessmentTxt() {
+  const text = document.getElementById('itemsGrid').innerText;
+  if (!text.trim()) return alert('先にアセスメントを実行してください。');
+  localStorage.setItem('shared_nursing_assessment', text);
+  const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `ヘンダーソン14項目_${new Date().toISOString().slice(0, 10)}.txt`;
+  a.click();
+}
+
+// クリップボードへコピー＆連携保存
+function copyAssessmentText() {
+  const text = document.getElementById('itemsGrid').innerText;
+  if (!text.trim()) return alert('先にアセスメントを実行してください。');
+  localStorage.setItem('shared_nursing_assessment', text);
+  navigator.clipboard.writeText(text).then(() => {
+    alert('アセスメント結果をコピーし、関連図ツールへ連携保存しました！');
+  });
+}
 </script>
 </body>
 </html>
