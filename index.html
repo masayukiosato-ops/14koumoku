@@ -1218,6 +1218,7 @@ window.addEventListener('DOMContentLoaded', () => {
       <button type="button" onclick="downloadAssessmentTxt()" style="padding:8px 14px; background:#16a085; color:#fff; border:none; border-radius:6px; font-weight:bold; cursor:pointer;">📄 テキスト(.txt)で保存</button>
       <button type="button" onclick="copyAssessmentText()" style="padding:8px 14px; background:#0288d1; color:#fff; border:none; border-radius:6px; font-weight:bold; cursor:pointer;">📋 テキストをコピー</button>
       <a href="https://masayukiosato-ops.github.io/kanrenzu/" target="_blank" style="padding:8px 14px; background:#d81b60; color:#fff; text-decoration:none; border-radius:6px; font-weight:bold;">🩺 この結果で関連図を作る →</a>
+      <a href="https://masayukiosato-ops.github.io/Nurse-techo/" target="_blank" style="padding:8px 14px; background:#5b8c5a; color:#fff; text-decoration:none; border-radius:6px; font-weight:bold;">📔 ナース手帖で記録を作る →</a>
     `;
     grid.parentNode.insertBefore(bar, grid);
   }
@@ -1266,6 +1267,28 @@ function copyAssessmentText() {
     IDS.forEach(function(id){ var el=document.getElementById(id); if(el) el.addEventListener('input', save); });
   });
 })();
+</script>
+
+<script>
+// ── ナース手帖からの再アセスメントデータ受け取り ──
+window.addEventListener('DOMContentLoaded', () => {
+  let payload = null;
+  try { const raw = localStorage.getItem('nurse_techo_to_14k'); if (raw) payload = JSON.parse(raw); } catch(e) {}
+  if (!payload || !payload.inputs) return;
+  const when = payload.savedAt ? new Date(payload.savedAt).toLocaleString('ja-JP') : '日時不明';
+  if (!confirm('ナース手帖から記録が届いています。\n\n送信日時：'+when+'\n事例：'+(payload.caseLabel||'（なし）')+'\n\nこの記録のS・Oデータで再アセスメントしますか？（該当欄に流し込みます）')) {
+    try { localStorage.removeItem('nurse_techo_to_14k'); } catch(e) {}
+    return;
+  }
+  const map = { vitals:'vitals', resp_circ:'resp_circ', communication:'communication', other_info:'other_info', learning:'learning' };
+  for (const key of Object.keys(map)) {
+    const el = document.getElementById(map[key]);
+    const v = payload.inputs[key];
+    if (el && v) { el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); }
+  }
+  try { localStorage.removeItem('nurse_techo_to_14k'); } catch(e) {}
+  alert('ナース手帖の記録を流し込みました。内容を確認して「分析する」を押してください。');
+});
 </script>
 </body>
 </html>
