@@ -628,6 +628,30 @@ body {
           <textarea class="form-textarea" id="communication" placeholder="例：意識清明。日本語のみ。家族に心配をかけたくないと話している。閉鎖的な印象。"></textarea>
         </div>
       </div>
+      <div class="two-col">
+        <div class="form-group">
+          <label class="form-label">衣類の着脱</label>
+          <textarea class="form-textarea" id="clothing" placeholder="例：着替えは自立。術後は前開きの衣類が必要。靴下の着脱に介助を要する。"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">体温調節・環境調整</label>
+          <textarea class="form-textarea" id="thermoreg" placeholder="例：寒がりで掛け物を追加。室温調整は看護師に依頼。発熱時はクーリング実施。"></textarea>
+        </div>
+      </div>
+      <div class="two-col">
+        <div class="form-group">
+          <label class="form-label">信仰・価値観・大切にしていること</label>
+          <textarea class="form-textarea" id="belief" placeholder="例：特定の信仰なし。家族との時間を大切にしている。宗教上の食事制限なし。"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">遊び・レクリエーション・気分転換</label>
+          <textarea class="form-textarea" id="recreation" placeholder="例：入院前は園芸と散歩が日課。入院後はテレビのみで気分転換が不足。"></textarea>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">学習・病気への理解・知りたいこと</label>
+        <textarea class="form-textarea" id="learning" placeholder="例：病気の説明は理解している様子。退院後の食事管理について知りたいと話している。"></textarea>
+      </div>
       <div class="form-group">
         <label class="form-label">その他（信仰・社会的背景・家族サポートなど）</label>
         <textarea class="form-textarea" id="other_info" placeholder="例：夫と2人暮らし。長女が週2回訪問。宗教的制限なし。経済的問題なし。"></textarea>
@@ -711,6 +735,11 @@ function collectInputs() {
     post_sleep_pain: document.getElementById('post_sleep_pain').value,
     hygiene: document.getElementById('hygiene').value,
     communication: document.getElementById('communication').value,
+    clothing: (document.getElementById('clothing')||{}).value || '',
+    thermoreg: (document.getElementById('thermoreg')||{}).value || '',
+    belief: (document.getElementById('belief')||{}).value || '',
+    recreation: (document.getElementById('recreation')||{}).value || '',
+    learning: (document.getElementById('learning')||{}).value || '',
     other_info: document.getElementById('other_info').value
   };
 }
@@ -982,11 +1011,17 @@ function buildPrompt(d) {
 - 睡眠・疼痛・不安：${d.post_sleep_pain}
 - 清潔・皮膚：${d.hygiene}
 - コミュニケーション・精神：${d.communication}
+- 衣類の着脱：${d.clothing || ''}
+- 体温調節・環境調整：${d.thermoreg || ''}
+- 信仰・価値観：${d.belief || ''}
+- 遊び・レクリエーション：${d.recreation || ''}
+- 学習・病気への理解：${d.learning || ''}
 - その他：${d.other_info}
 
 ## 指示
 ヘンダーソンの14の基本的欲求それぞれについてstatusを判定し、以下のJSON形式で回答してください。
 各項目の分析は看護学生が理解しやすい平易な日本語で書いてください。
+項目のtitleは必ず次の14項目の正式名称を、id順にそのまま使ってください（言い換え・順序変更は禁止）：1 正常に呼吸する／2 適切に飲食する／3 排泄する／4 運動し、好ましい肢位を保持する／5 眠り、休息する／6 適当な衣類を選び、着脱する／7 衣類の調節と環境の調整で体温を正常に保持する／8 身体を清潔に保ち、身だしなみを整え、皮膚を保護する／9 環境の危険を避け、他者を傷つけない／10 感情や欲求を表出し、他者とコミュニケーションを持つ／11 自分の信仰に従って礼拝する／12 達成感のある仕事をする／13 遊び、またはレクリエーションに参加する／14 学習し、発見し、好奇心を満たす
 
 【重要・出力量の削減ルール】
 - status が "fulfilled"（充足）または "unknown"（情報不足）の項目は、summary のみ返してください。assessment・evidence・nursing_points は空文字または空配列にしてください。
@@ -1016,7 +1051,67 @@ statusの基準：
 - unknown：情報不足で判断困難`;
 }
 
+
+// ── ヘンダーソン14項目（正式名称をコード側で固定）──
+const HENDERSON_ITEMS = [
+  {id:1,title:"正常に呼吸する"},{id:2,title:"適切に飲食する"},{id:3,title:"排泄する"},
+  {id:4,title:"運動し、好ましい肢位を保持する"},{id:5,title:"眠り、休息する"},
+  {id:6,title:"適当な衣類を選び、着脱する"},{id:7,title:"衣類の調節と環境の調整で体温を正常に保持する"},
+  {id:8,title:"身体を清潔に保ち、身だしなみを整え、皮膚を保護する"},{id:9,title:"環境の危険を避け、他者を傷つけない"},
+  {id:10,title:"感情や欲求を表出し、他者とコミュニケーションを持つ"},{id:11,title:"自分の信仰に従って礼拝する"},
+  {id:12,title:"達成感のある仕事をする"},{id:13,title:"遊び、またはレクリエーションに参加する"},
+  {id:14,title:"学習し、発見し、好奇心を満たす"}
+];
+const INPUT_LABELS = {age_sex:"年齢・性別",diagnosis:"診断名・主疾患",treatment:"入院目的・治療内容",hospital_days:"入院日数・術後日数",pre_adl:"入院前 ADL・日常生活",pre_nutrition:"入院前 食事・栄養・水分",pre_elimination:"入院前 排泄",pre_sleep:"入院前 睡眠・休息",pre_role:"入院前 仕事・役割・趣味",pre_other:"入院前 既往歴・服薬・その他",vitals:"バイタルサイン・検査データ",resp_circ:"呼吸・循環状態",post_nutrition:"入院後 食事・栄養",post_elimination:"入院後 排泄",mobility:"運動・姿勢・安全",post_sleep_pain:"睡眠・疼痛・不安",hygiene:"清潔・皮膚状態",communication:"コミュニケーション・精神状態",clothing:"衣類の着脱",thermoreg:"体温調節・環境調整",belief:"信仰・価値観",recreation:"遊び・レクリエーション",learning:"学習・病気への理解",other_info:"その他"};
+const STATUS_LABELS = {fulfilled:"充足",partial:"部分充足",unfulfilled:"未充足",unknown:"情報不足"};
+
+function buildShareText() {
+  const d = collectInputs();
+  const lines = ["【患者情報（入力データ）】"];
+  for (const key of Object.keys(INPUT_LABELS)) {
+    const v = (d[key] || "").trim();
+    if (v) lines.push(`■${INPUT_LABELS[key]}：${v}`);
+  }
+  const data = window._lastAnalysis;
+  if (data && Array.isArray(data.items)) {
+    lines.push("", "【ヘンダーソン14項目 アセスメント結果】");
+    const sorted = [...data.items].sort((a,b)=>a.id-b.id);
+    for (const item of sorted) {
+      const canon = HENDERSON_ITEMS.find(h=>h.id===item.id);
+      const title = canon ? canon.title : item.title;
+      lines.push(`◆${item.id}. ${title}【${STATUS_LABELS[item.status]||item.status}】${item.summary||""}`);
+      if (item.assessment) lines.push(`  根拠：${item.assessment}`);
+      if (Array.isArray(item.evidence) && item.evidence.length) lines.push(`  データ：${item.evidence.join("／")}`);
+      if (item.nursing_points) lines.push(`  看護のポイント：${item.nursing_points}`);
+    }
+  }
+  return lines.join("\n");
+}
+
+function saveSharedAssessment() {
+  const d = collectInputs();
+  const text = buildShareText();
+  const payload = {
+    version: 2,
+    savedAt: new Date().toISOString(),
+    caseLabel: ((d.age_sex||"") + " " + (d.diagnosis||"")).trim(),
+    inputs: d,
+    results: window._lastAnalysis || null,
+    text: text
+  };
+  try {
+    localStorage.setItem('shared_nursing_assessment_json', JSON.stringify(payload));
+    localStorage.setItem('shared_nursing_assessment', text);
+  } catch(e) {}
+  return payload;
+}
+
 function renderResults(data) {
+  if (data && Array.isArray(data.items)) {
+    data.items.sort((a,b)=>a.id-b.id);
+    data.items.forEach(item=>{ const canon=HENDERSON_ITEMS.find(h=>h.id===item.id); if(canon) item.title=canon.title; });
+  }
+  window._lastAnalysis = data;
   document.getElementById('loading').classList.remove('active');
   document.getElementById('results').classList.add('active');
 
@@ -1087,7 +1182,7 @@ function renderResults(data) {
   }
 
   document.getElementById('itemsGrid').innerHTML = html;
-  localStorage.setItem('shared_nursing_assessment', document.getElementById('itemsGrid').innerText);
+  saveSharedAssessment();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -1130,9 +1225,9 @@ window.addEventListener('DOMContentLoaded', () => {
 
 // テキストファイル（.txt）としてダウンロード
 function downloadAssessmentTxt() {
-  const text = document.getElementById('itemsGrid').innerText;
+  saveSharedAssessment();
+  const text = buildShareText();
   if (!text.trim()) return alert('先にアセスメントを実行してください。');
-  localStorage.setItem('shared_nursing_assessment', text);
   const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -1142,13 +1237,35 @@ function downloadAssessmentTxt() {
 
 // クリップボードへコピー＆連携保存
 function copyAssessmentText() {
-  const text = document.getElementById('itemsGrid').innerText;
+  saveSharedAssessment();
+  const text = buildShareText();
   if (!text.trim()) return alert('先にアセスメントを実行してください。');
-  localStorage.setItem('shared_nursing_assessment', text);
   navigator.clipboard.writeText(text).then(() => {
     alert('アセスメント結果をコピーし、関連図ツールへ連携保存しました！');
   });
 }
+</script>
+
+<script>
+// ── 入力の自動保存（このブラウザにのみ保存）──
+(function(){
+  var IDS = ["age_sex","diagnosis","treatment","hospital_days","pre_adl","pre_nutrition","pre_elimination","pre_sleep","pre_role","pre_other","vitals","resp_circ","post_nutrition","post_elimination","mobility","post_sleep_pain","hygiene","communication","clothing","thermoreg","belief","recreation","learning","other_info"];
+  function save(){
+    var values = {};
+    IDS.forEach(function(id){ var el=document.getElementById(id); if(el) values[id]=el.value; });
+    try { localStorage.setItem('henderson_14_inputs', JSON.stringify({savedAt:new Date().toISOString(), values:values})); } catch(e) {}
+  }
+  window.addEventListener('DOMContentLoaded', function(){
+    try {
+      var raw = localStorage.getItem('henderson_14_inputs');
+      if (raw) {
+        var saved = JSON.parse(raw);
+        IDS.forEach(function(id){ var el=document.getElementById(id); if(el && saved.values && saved.values[id]) el.value=saved.values[id]; });
+      }
+    } catch(e) {}
+    IDS.forEach(function(id){ var el=document.getElementById(id); if(el) el.addEventListener('input', save); });
+  });
+})();
 </script>
 </body>
 </html>
