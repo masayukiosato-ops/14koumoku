@@ -554,8 +554,8 @@ h1, h2, h3 { color: var(--series-primary-dark); }
 <div class="ai-settings-bar">
   <label>使用するAI</label>
   <select class="ai-select" id="aiProvider" onchange="onProviderChange()">
+    <option value="gemini" selected>Gemini 2.5 Flash (Google・推奨)</option>
     <option value="claude">Claude (Anthropic)</option>
-    <option value="gemini">Gemini 2.5 Flash (Google)</option>
     <option value="openai">GPT-4o (OpenAI)</option>
   </select>
   <div class="ai-key-wrap">
@@ -796,12 +796,20 @@ let keyVisible = false;
 
 function onProviderChange() {
   const provider = document.getElementById('aiProvider').value;
+  localStorage.setItem('ai_provider_14k', provider);
   const placeholders = {
     claude: 'sk-ant-... (Anthropic APIキー)',
     gemini: 'AIza... (Google AI Studio APIキー)',
     openai: 'sk-... (OpenAI APIキー)'
   };
-  document.getElementById('apiKeyInput').placeholder = placeholders[provider];
+  const keyInput = document.getElementById('apiKeyInput');
+  keyInput.placeholder = placeholders[provider];
+  // Geminiのときは4ツール共通キーを自動で入れる。他社キーの誤送信を防ぐため切替時は欄を整える
+  if (provider === 'gemini') {
+    keyInput.value = localStorage.getItem('gemini_api_key') || '';
+  } else if (/^AIza/.test(keyInput.value.trim())) {
+    keyInput.value = '';
+  }
   onKeyInput();
 }
 
@@ -1244,15 +1252,22 @@ function resetForm() {
 }
   // ▼ 14koumoku 機能追加（APIキー自動保存 ＆ テキスト保存ボタン自動挿入）
 window.addEventListener('DOMContentLoaded', () => {
-  // 1. APIキー入力欄を探して保存済みキーを自動復元＆入力時に自動保存
-  const keyInput = document.querySelector('input[type="password"], input[id*="api" i], input[id*="key" i]');
+  // 1. AIプロバイダ（既定Gemini・選択を記憶）と共通キーの自動復元
+  const providerSelect = document.getElementById('aiProvider');
+  if (providerSelect) {
+    const savedProvider = localStorage.getItem('ai_provider_14k');
+    providerSelect.value = ['gemini', 'claude', 'openai'].includes(savedProvider) ? savedProvider : 'gemini';
+    onProviderChange();
+  }
+  const keyInput = document.getElementById('apiKeyInput');
   if (keyInput) {
-    const savedKey = localStorage.getItem('gemini_api_key');
-    if (savedKey && !keyInput.value) {
-      keyInput.value = savedKey;
-    }
     keyInput.addEventListener('input', () => {
-      localStorage.setItem('gemini_api_key', keyInput.value.trim());
+      // 共通キーとして保存するのはGemini選択時だけ（他社キーの混入防止）
+      if (providerSelect && providerSelect.value === 'gemini') {
+        const v = keyInput.value.trim();
+        if (v) localStorage.setItem('gemini_api_key', v);
+        else localStorage.removeItem('gemini_api_key');
+      }
     });
   }
 
@@ -1339,4 +1354,5 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 </body>
 </html>
+
 
