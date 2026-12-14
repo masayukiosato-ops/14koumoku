@@ -1286,16 +1286,58 @@ window.addEventListener('DOMContentLoaded', () => {
   }
 });
 
-// テキストファイル（.txt）としてダウンロード
-function downloadAssessmentTxt() {
+
+// iPhone/iPadはダウンロード属性が効かない（特にホーム画面追加後のPWA）ため、
+// 共有シートで「ファイルに保存」を選べる形にする。PCは従来どおりダウンロード。
+async function saveTextBlobIOSAware(blob, filename) {
+  const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (isIOS) {
+    try {
+      const file = new File([blob], filename, { type: 'text/plain' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file] });
+        return true;
+      }
+    } catch (e) {
+      if (e && e.name === 'AbortError') return false; // ユーザーが共有をキャンセル
+      // 共有が使えなければ下のダウンロード／表示にフォールバック
+    }
+  }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  return true;
+}
+
+// テキストファイル（.txt）として保存（iPhoneは共有シート経由）
+async function downloadAssessmentTxt() {
   saveSharedAssessment();
   const text = buildShareText();
   if (!text.trim()) return alert('先にアセスメントを実行してください。');
-  const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `ヘンダーソン14項目_${new Date().toISOString().slice(0, 10)}.txt`;
-  a.click();
+  const blob = new Blob(['\uFEFF' + text], { type: 'text/plain;charset=utf-8' });
+  await saveTextBlobIOSAware(blob, `ヘンダーソン14項目_${new Date().toISOString().slice(0, 10)}.txt`);
+}
+
+// clipboard APIが使えない環境（iPhoneの一部）向けのフォールバック
+function fallbackCopyText(text, done) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) {}
+  ta.remove();
+  if (ok) done();
+  else alert('自動コピーできませんでした。連携保存は済んでいます。関連図ツールの「14項目から引用」を押してください。');
 }
 
 // クリップボードへコピー＆連携保存
@@ -1303,9 +1345,12 @@ function copyAssessmentText() {
   saveSharedAssessment();
   const text = buildShareText();
   if (!text.trim()) return alert('先にアセスメントを実行してください。');
-  navigator.clipboard.writeText(text).then(() => {
-    alert('アセスメント結果をコピーし、関連図ツールへ連携保存しました！');
-  });
+  const done = () => alert('アセスメント結果をコピーし、関連図ツールへ連携保存しました！');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopyText(text, done));
+  } else {
+    fallbackCopyText(text, done);
+  }
 }
 </script>
 
@@ -1354,5 +1399,6 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 </body>
 </html>
+
 
 
