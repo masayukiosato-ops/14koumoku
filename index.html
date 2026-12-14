@@ -495,8 +495,55 @@ body {
 .tab-pane { display: none; }
 .tab-pane.active { display: block; }
 </style>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* ── シリーズ共通デザイン（4ツール統一） ── */
+:root {
+  --series-primary: #0d7a5f;
+  --series-primary-dark: #0a5c47;
+  --series-accent: #0d7a5f;
+  --series-bg: #f4f7f5;
+  --series-card: #ffffff;
+  --series-text: #22302a;
+  --series-muted: #6b7a72;
+  --series-border: #d9e4dd;
+  --series-radius: 12px;
+}
+body {
+  font-family: 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', Meiryo, sans-serif !important;
+  background: var(--series-bg) !important;
+  color: var(--series-text);
+}
+button, input, select, textarea { font-family: inherit !important; }
+button { border-radius: 8px; }
+input, select, textarea { border: 1px solid var(--series-border); border-radius: 8px; }
+.card, .container { border-radius: var(--series-radius); }
+h1, h2, h3 { color: var(--series-primary-dark); }
+.series-header {
+  position: sticky; top: 0; z-index: 1000;
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;
+  background: var(--series-card);
+  border-bottom: 3px solid var(--series-accent);
+  box-shadow: 0 1px 4px rgba(34,48,42,.08);
+  padding: 8px 14px;
+  font-family: 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', Meiryo, sans-serif;
+}
+.series-brand { font-weight: 700; color: var(--series-primary-dark); font-size: 1rem; white-space: nowrap; }
+.series-nav { display: flex; gap: 6px; flex-wrap: wrap; }
+.series-nav-link {
+  text-decoration: none; color: var(--series-primary-dark);
+  border: 1px solid var(--series-border); border-radius: 999px;
+  padding: 4px 12px; font-size: .85rem; font-weight: 500; background: #fff;
+}
+.series-nav-link:hover { border-color: var(--series-accent); }
+.series-nav-link.active { background: var(--series-accent); border-color: var(--series-accent); color: #fff; font-weight: 700; }
+</style>
 </head>
 <body>
+<header class="series-header"><div class="series-brand">🩺 看護実習サポート</div><nav class="series-nav"><a class="series-nav-link active" href="https://masayukiosato-ops.github.io/14koumoku/">14項目</a><a class="series-nav-link" href="https://masayukiosato-ops.github.io/Nurse-techo/">ナース手帖</a><a class="series-nav-link" href="https://masayukiosato-ops.github.io/kanrenzu/">関連図</a><a class="series-nav-link" href="https://masayukiosato-ops.github.io/matome/">まとめ</a></nav></header>
+
 
 <header class="app-header">
   <h1>ヘンダーソン 14項目 アセスメント支援ツール</h1>
@@ -1292,3 +1339,4 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 </body>
 </html>
+
