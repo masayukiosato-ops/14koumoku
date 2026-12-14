@@ -553,14 +553,10 @@ h1, h2, h3 { color: var(--series-primary-dark); }
 <!-- AI Settings Bar -->
 <div class="ai-settings-bar">
   <label>使用するAI</label>
-  <select class="ai-select" id="aiProvider" onchange="onProviderChange()">
-    <option value="gemini" selected>Gemini 2.5 Flash (Google・推奨)</option>
-    <option value="claude">Claude (Anthropic)</option>
-    <option value="openai">GPT-4o (OpenAI)</option>
-  </select>
+  <span class="ai-select">Gemini 3.5 Flash-Lite (Google・無料枠)</span>
   <div class="ai-key-wrap">
     <label>APIキー</label>
-    <input class="ai-key-input" id="apiKeyInput" type="password" placeholder="APIキーを入力してください" oninput="onKeyInput()">
+    <input class="ai-key-input" id="apiKeyInput" type="password" placeholder="AIza... (Google AI Studio APIキー)" oninput="onKeyInput()">
     <button class="ai-key-toggle" onclick="toggleKeyVisibility()">表示</button>
   </div>
   <button class="ai-test-btn" id="testBtn" onclick="testConnection()">接続テスト</button>
@@ -791,25 +787,15 @@ function collectInputs() {
   };
 }
 
-// ── AI Provider state ──
+// ── AI設定（Gemini専用） ──
 let keyVisible = false;
 
-function onProviderChange() {
-  const provider = document.getElementById('aiProvider').value;
-  localStorage.setItem('ai_provider_14k', provider);
-  const placeholders = {
-    claude: 'sk-ant-... (Anthropic APIキー)',
-    gemini: 'AIza... (Google AI Studio APIキー)',
-    openai: 'sk-... (OpenAI APIキー)'
-  };
+function initGeminiKey() {
+  // 旧版で他社AIを選んでいた場合の保存値は使わず、共通キーだけを復元する
+  try { localStorage.removeItem('ai_provider_14k'); } catch (e) {}
   const keyInput = document.getElementById('apiKeyInput');
-  keyInput.placeholder = placeholders[provider];
-  // Geminiのときは4ツール共通キーを自動で入れる。他社キーの誤送信を防ぐため切替時は欄を整える
-  if (provider === 'gemini') {
-    keyInput.value = localStorage.getItem('gemini_api_key') || '';
-  } else if (/^AIza/.test(keyInput.value.trim())) {
-    keyInput.value = '';
-  }
+  keyInput.placeholder = 'AIza... (Google AI Studio APIキー)';
+  keyInput.value = localStorage.getItem('gemini_api_key') || '';
   onKeyInput();
 }
 
@@ -834,7 +820,6 @@ function toggleKeyVisibility() {
 
 async function testConnection() {
   const apiKey = document.getElementById('apiKeyInput').value.trim();
-  const provider = document.getElementById('aiProvider').value;
   const status = document.getElementById('aiStatus');
   const btn = document.getElementById('testBtn');
 
@@ -852,39 +837,18 @@ async function testConnection() {
   const testPrompt = 'こんにちは。「OK」とだけ返答してください。';
 
   try {
-    if (provider === 'claude') {
-      const r = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-api-key': apiKey,
-          'anthropic-version': '2023-06-01',
-          'anthropic-dangerous-direct-browser-access': 'true'
-        },
-        body: JSON.stringify({ model: 'claude-haiku-4-5-20251001', max_tokens: 10, messages: [{ role: 'user', content: testPrompt }] })
-      });
-      if (!r.ok) { const e = await r.json().catch(()=>({})); throw new Error(r.status + ': ' + (e.error?.message || r.statusText)); }
-      await r.json();
-    } else if (provider === 'gemini') {
-      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + apiKey, {
+    {
+
+      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + apiKey, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contents: [{ parts: [{ text: testPrompt }] }], generationConfig: { maxOutputTokens: 50, temperature: 1 } })
-      });
-      if (!r.ok) { const e = await r.json().catch(()=>({})); throw new Error(r.status + ': ' + (e.error?.message || r.statusText)); }
-      await r.json();
-    } else if (provider === 'openai') {
-      const r = await fetch('https://api.openai.com/v1/chat/completions', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + apiKey },
-        body: JSON.stringify({ model: 'gpt-4o-mini', max_tokens: 10, messages: [{ role: 'user', content: testPrompt }] })
+        body: JSON.stringify({ contents: [{ parts: [{ text: testPrompt }] }], generationConfig: { maxOutputTokens: 50 } })
       });
       if (!r.ok) { const e = await r.json().catch(()=>({})); throw new Error(r.status + ': ' + (e.error?.message || r.statusText)); }
       await r.json();
     }
 
-    const names = { claude: 'Claude', gemini: 'Gemini 2.5 Flash', openai: 'GPT-4o' };
-    status.textContent = names[provider] + ' 接続成功 ✓';
+    status.textContent = 'Gemini 3.5 Flash-Lite 接続成功 ✓';
     status.className = 'ai-status ok';
   } catch (e) {
     const msg = e.message || String(e);
@@ -907,7 +871,6 @@ async function runAnalysis() {
   if (!hasData) { alert('患者情報を入力してください。'); return; }
 
   const apiKey = document.getElementById('apiKeyInput').value.trim();
-  const provider = document.getElementById('aiProvider').value;
 
   if (!apiKey) {
     alert('APIキーを設定してください。\n\n画面上部の「APIキー」欄に入力してください。');
@@ -921,14 +884,7 @@ async function runAnalysis() {
   const prompt = buildPrompt(inputs);
 
   try {
-    let parsed;
-    if (provider === 'claude') {
-      parsed = await callClaude(apiKey, prompt);
-    } else if (provider === 'gemini') {
-      parsed = await callGemini(apiKey, prompt);
-    } else if (provider === 'openai') {
-      parsed = await callOpenAI(apiKey, prompt);
-    }
+    const parsed = await callGemini(apiKey, prompt);
     renderResults(parsed);
   } catch (e) {
     const errMsg = e.message || String(e);
@@ -946,34 +902,9 @@ async function runAnalysis() {
   }
 }
 
-// ── Claude API ──
-async function callClaude(apiKey, prompt) {
-  const response = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-api-key": apiKey,
-      "anthropic-version": "2023-06-01",
-      "anthropic-dangerous-direct-browser-access": "true"
-    },
-    body: JSON.stringify({
-      model: "claude-sonnet-4-20250514",
-      max_tokens: 8000,
-      messages: [{ role: "user", content: prompt }]
-    })
-  });
-  if (!response.ok) {
-    const err = await response.json().catch(() => ({}));
-    throw new Error(`Claude API エラー ${response.status}: ${err.error?.message || response.statusText}`);
-  }
-  const data = await response.json();
-  const text = data.content.map(b => b.text || '').join('');
-  return parseJSON(text);
-}
-
 // ── Gemini API ──
 async function callGemini(apiKey, prompt) {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`;
   const response = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -981,7 +912,6 @@ async function callGemini(apiKey, prompt) {
       contents: [{ parts: [{ text: prompt }] }],
       generationConfig: {
         maxOutputTokens: 8192,
-        temperature: 1,
         responseMimeType: "application/json"
       }
     })
@@ -991,37 +921,13 @@ async function callGemini(apiKey, prompt) {
     throw new Error(`Gemini API エラー ${response.status}: ${err.error?.message || response.statusText}`);
   }
   const data = await response.json();
-  // Gemini 2.5 thinking: parts may include thought blocks — collect only text parts
+  // Gemini thinking: parts may include thought blocks — collect only text parts
   const parts = data.candidates?.[0]?.content?.parts || [];
   const text = parts.filter(p => p.text && !p.thought).map(p => p.text).join('');
   if (!text) {
     // デバッグ用: 実際のレスポンス構造をエラーに含める
     throw new Error('Gemini応答テキストなし。構造: ' + JSON.stringify(data).slice(0, 500));
   }
-  return parseJSON(text);
-}
-
-// ── OpenAI API ──
-async function callOpenAI(apiKey, prompt) {
-  const response = await fetch("https://api.openai.com/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "Authorization": `Bearer ${apiKey}`
-    },
-    body: JSON.stringify({
-      model: "gpt-4o",
-      max_tokens: 8000,
-      temperature: 0.3,
-      messages: [{ role: "user", content: prompt }]
-    })
-  });
-  if (!response.ok) {
-    const err = await response.json().catch(() => ({}));
-    throw new Error(`OpenAI API エラー ${response.status}: ${err.error?.message || response.statusText}`);
-  }
-  const data = await response.json();
-  const text = data.choices?.[0]?.message?.content || '';
   return parseJSON(text);
 }
 
@@ -1252,22 +1158,14 @@ function resetForm() {
 }
   // ▼ 14koumoku 機能追加（APIキー自動保存 ＆ テキスト保存ボタン自動挿入）
 window.addEventListener('DOMContentLoaded', () => {
-  // 1. AIプロバイダ（既定Gemini・選択を記憶）と共通キーの自動復元
-  const providerSelect = document.getElementById('aiProvider');
-  if (providerSelect) {
-    const savedProvider = localStorage.getItem('ai_provider_14k');
-    providerSelect.value = ['gemini', 'claude', 'openai'].includes(savedProvider) ? savedProvider : 'gemini';
-    onProviderChange();
-  }
+  // 1. Gemini共通キーの自動復元と自動保存
+  initGeminiKey();
   const keyInput = document.getElementById('apiKeyInput');
   if (keyInput) {
     keyInput.addEventListener('input', () => {
-      // 共通キーとして保存するのはGemini選択時だけ（他社キーの混入防止）
-      if (providerSelect && providerSelect.value === 'gemini') {
-        const v = keyInput.value.trim();
-        if (v) localStorage.setItem('gemini_api_key', v);
-        else localStorage.removeItem('gemini_api_key');
-      }
+      const v = keyInput.value.trim();
+      if (v) localStorage.setItem('gemini_api_key', v);
+      else localStorage.removeItem('gemini_api_key');
     });
   }
 
@@ -1399,7 +1297,3 @@ window.addEventListener('DOMContentLoaded', () => {
 </script>
 </body>
 </html>
-
-
-
-
