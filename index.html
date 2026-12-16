@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ヘンダーソン アセスメント支援ツール</title>
+<title>ヘンダーソン 14項目 アセスメント支援ツール</title>
 <style>
 /* AI Settings Panel */
 .ai-settings-bar {
@@ -530,7 +530,8 @@ h1, h2, h3 { color: var(--series-primary-dark); }
   padding: 8px 14px;
   font-family: 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', Meiryo, sans-serif;
 }
-.series-brand { font-weight: 700; color: var(--series-primary-dark); font-size: 1rem; white-space: nowrap; }
+.series-brand { font-weight: 700; color: var(--series-primary-dark); font-size: 1rem; white-space: nowrap; text-decoration: none; }
+.series-brand:hover { text-decoration: underline; }
 .series-nav { display: flex; gap: 6px; flex-wrap: wrap; }
 .series-nav-link {
   text-decoration: none; color: var(--series-primary-dark);
@@ -542,7 +543,7 @@ h1, h2, h3 { color: var(--series-primary-dark); }
 </style>
 </head>
 <body>
-<header class="series-header"><div class="series-brand">🩺 看護実習サポート</div><nav class="series-nav"><a class="series-nav-link active" href="https://masayukiosato-ops.github.io/14koumoku/">14項目</a><a class="series-nav-link" href="https://masayukiosato-ops.github.io/Nurse-techo/">ナース手帖</a><a class="series-nav-link" href="https://masayukiosato-ops.github.io/kanrenzu/">関連図</a><a class="series-nav-link" href="https://masayukiosato-ops.github.io/matome/">まとめ</a></nav></header>
+<header class="series-header"><a class="series-brand" href="https://masayukiosato-ops.github.io/">🩺 看護実習サポート</a><nav class="series-nav"><a class="series-nav-link active" href="https://masayukiosato-ops.github.io/14koumoku/">14項目</a><a class="series-nav-link" href="https://masayukiosato-ops.github.io/Nurse-techo/">ナース手帖</a><a class="series-nav-link" href="https://masayukiosato-ops.github.io/kanrenzu/">関連図</a><a class="series-nav-link" href="https://masayukiosato-ops.github.io/matome/">まとめ</a></nav></header>
 
 
 <header class="app-header">
@@ -568,6 +569,7 @@ h1, h2, h3 { color: var(--series-primary-dark); }
   <!-- Input form -->
   <div id="inputSection">
     <div role="alert" style="margin:12px 0;padding:10px 14px;background:#fff3cd;border:1px solid #e0a800;border-radius:8px;color:#664d03;font-size:13px;line-height:1.6;">⚠️ 患者さんを特定できる情報（氏名・ID等）は入力しないでください。入力内容はAI分析のためGoogle（Gemini）へ送信されます。</div>
+    <div id="autosaveNotice" role="status" style="display:none;margin:12px 0;padding:10px 14px;background:#e6f5f0;border:1px solid #52b89a;border-radius:8px;color:#0a5c47;font-size:13px;line-height:1.6;"></div>
     <div class="section-card">
       <div class="section-title">
         <span class="icon">①</span>基本情報
@@ -724,8 +726,10 @@ h1, h2, h3 { color: var(--series-primary-dark); }
     </div>
 
     <div class="alert-box">
-      ⚠️ このツールはアセスメント学習の補助を目的としています。AI による分析は入力情報に基づく参考値です。実際の看護記録・臨床判断は必ず指導者・担当看護師の確認のもとで行ってください。
+      ⚠️ AIの出力は、考える順番を示す参考例です。丸写しせず、自分の言葉で書き直してください。根拠が自分の観察と合っているか、必ず確かめてください。実際の看護記録・臨床判断は必ず指導者・担当看護師の確認のもとで行ってください。
     </div>
+
+    <div id="staleNotice" role="alert" style="display:none;margin-bottom:16px;padding:12px 16px;background:#fff3cd;border:1px solid #e0a800;border-radius:8px;color:#664d03;font-size:13px;line-height:1.7;">⚠️ 分析後に患者情報が編集されています。下の結果は編集前の入力に基づくため、現在の入力とは合っていない可能性があります。入力画面に戻って再分析してください。コピー・保存・他ツールへの連携を行う場合は、確認メッセージが出ます。</div>
 
     <div class="items-grid" id="itemsGrid"></div>
 
@@ -743,22 +747,26 @@ h1, h2, h3 { color: var(--series-primary-dark); }
 </footer>
 
 <script>
-const NEED_TITLES = [
-  "正常に呼吸する",
-  "適切に飲食する",
-  "あらゆる排泄経路から排泄する",
-  "身体の位置を動かし、良い姿勢を保持する",
-  "睡眠と休息をとる",
-  "適切な衣類を選んで着脱する",
-  "体温を正常範囲に維持する",
-  "身体を清潔に保ち、身だしなみを整え、皮膚を保護する",
-  "環境の危険を避け、他者を傷つけない",
-  "コミュニケーションを通じて感情・ニーズ・不安・意見を伝える",
-  "自分の信仰に従い礼拝する",
-  "達成感をもたらすような仕事をする",
-  "遊びやレクリエーションに参加する",
-  "正常な発達と健康を導くような学習をし、好奇心を満足させる"
+// ── ヘンダーソン14項目（正式名称。ここが唯一の定義で、プロンプト・表示・連携テキストはすべてこれを使う）──
+const HENDERSON_ITEMS = [
+  {id:1,title:"正常に呼吸する"},
+  {id:2,title:"適切に飲食する"},
+  {id:3,title:"あらゆる排泄経路から排泄する"},
+  {id:4,title:"身体の位置を動かし、良い姿勢を保持する"},
+  {id:5,title:"睡眠と休息をとる"},
+  {id:6,title:"適切な衣類を選んで着脱する"},
+  {id:7,title:"衣類の調節と環境の調整により体温を正常範囲内に維持する"},
+  {id:8,title:"身体を清潔に保ち、身だしなみを整え、皮膚を保護する"},
+  {id:9,title:"環境の危険を避け、他者を傷つけない"},
+  {id:10,title:"自分の感情・欲求・恐怖あるいは気分を表現して、他者とコミュニケーションをもつ"},
+  {id:11,title:"自分の信仰に従い礼拝する"},
+  {id:12,title:"達成感をもたらすような仕事をする"},
+  {id:13,title:"遊びやレクリエーションに参加する"},
+  {id:14,title:"正常な発達及び健康を導くような学習をし、発見をし、あるいは好奇心を満足させる"}
 ];
+// status と判定用語の対応：partial（部分充足）は「潜在的未充足」として扱う。
+// ④結論では unfulfilled→「未充足」、partial→「潜在的未充足」と明記する。
+const STATUS_LABELS = {fulfilled:"充足",partial:"部分充足（潜在的未充足）",unfulfilled:"未充足",unknown:"情報不足"};
 
 function collectInputs() {
   return {
@@ -799,6 +807,8 @@ function deleteAllData14k(){
   ['henderson_14_inputs','shared_nursing_assessment_json','shared_nursing_assessment','nurse_techo_to_14k'].forEach(function(k){try{localStorage.removeItem(k);}catch(e){}});
   document.querySelectorAll('#inputSection input, #inputSection textarea').forEach(function(el){el.value='';});
   window._lastAnalysis=null;
+  if (typeof clearAnalysisFreshness === 'function') clearAnalysisFreshness();
+  var an=document.getElementById('autosaveNotice'); if(an){an.style.display='none'; an.textContent='';}
   var g=document.getElementById('itemsGrid'); if(g) g.innerHTML='';
   var b=document.getElementById('summaryBadges'); if(b) b.innerHTML='';
   document.getElementById('results').classList.remove('active');
@@ -836,117 +846,157 @@ function toggleKeyVisibility() {
   document.querySelector('.ai-key-toggle').textContent = keyVisible ? '隠す' : '表示';
 }
 
+// ── Gemini API呼び出し（共通：タイムアウト・連打防止・日本語エラー）──
+let _apiInFlight = false;
+const GEMINI_TIMEOUT_MS = 60000;
+
+function setApiButtonsDisabled(disabled) {
+  ['analyzeBtn','testBtn'].forEach(function(id){
+    var el = document.getElementById(id);
+    if (el) el.disabled = disabled;
+  });
+}
+
+function geminiHttpErrorMessage(status) {
+  if (status === 400) return '送信内容またはAPIキーに問題があり、AIが受け付けませんでした。APIキーが正しいか確認して、もう一度お試しください。';
+  if (status === 401 || status === 403) return 'APIキーが無効か、このキーでは利用できない状態です。Google AI Studioでキーの状態を確認してください。';
+  if (status === 404) return '使用するAIモデルが見つかりませんでした。時間をおいてもう一度お試しください。続く場合は管理者に連絡してください。';
+  if (status === 429) return 'AIの利用制限（回数・上限）に達しました。しばらく待ってから、もう一度お試しください。';
+  if (status >= 500) return 'AIサーバー側で一時的な問題が起きています。時間をおいて、もう一度お試しください。';
+  return 'AIサーバーでエラーが発生しました（コード ' + status + '）。時間をおいて、もう一度お試しください。';
+}
+
+// キーはURLクエリではなく x-goog-api-key ヘッダで送る（URLに残らない）
+async function fetchGeminiGenerate(apiKey, body) {
+  const controller = new AbortController();
+  const timer = setTimeout(function(){ controller.abort(); }, GEMINI_TIMEOUT_MS);
+  let response;
+  try {
+    response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+      body: JSON.stringify(body),
+      signal: controller.signal
+    });
+  } catch (e) {
+    if (controller.signal.aborted || (e && e.name === 'AbortError')) {
+      throw new Error('AIからの応答が60秒以内に返らなかったため中断しました。通信環境を確認し、もう一度お試しください。入力が長い場合は短くすると改善することがあります。');
+    }
+    throw new Error('AIサーバーに接続できませんでした。通信環境を確認して、もう一度お試しください。');
+  } finally {
+    clearTimeout(timer);
+  }
+  if (!response.ok) {
+    // サーバー側の英語メッセージはそのまま出さず、日本語に置き換える
+    try { await response.json(); } catch (e) {}
+    throw new Error(geminiHttpErrorMessage(response.status));
+  }
+  try {
+    return await response.json();
+  } catch (e) {
+    throw new Error('AIからの応答を読み取れませんでした。もう一度お試しください。');
+  }
+}
+
+function extractGeminiText(data) {
+  const candidate = data && Array.isArray(data.candidates) ? data.candidates[0] : null;
+  if (!candidate) {
+    if (data && data.promptFeedback && data.promptFeedback.blockReason) {
+      throw new Error('入力内容がAIの安全基準によりブロックされ、回答が返りませんでした。表現を見直して、もう一度お試しください。');
+    }
+    throw new Error('AIから回答が返りませんでした（回答候補が空でした）。もう一度お試しください。');
+  }
+  const finish = candidate.finishReason || '';
+  if (finish === 'MAX_TOKENS') {
+    throw new Error('AIの回答が長すぎて途中で切れてしまいました。入力を短くするか、もう一度分析してください。');
+  }
+  if (finish === 'SAFETY' || finish === 'RECITATION' || finish === 'BLOCKLIST' || finish === 'PROHIBITED_CONTENT' || finish === 'SPII') {
+    throw new Error('AIの安全基準により回答が途中で止まりました。入力の表現を見直して、もう一度お試しください。');
+  }
+  if (finish && finish !== 'STOP' && finish !== 'FINISH_REASON_UNSPECIFIED') {
+    throw new Error('AIの回答が途中で止まってしまいました。もう一度分析してください。');
+  }
+  const parts = (candidate.content && candidate.content.parts) || [];
+  const text = parts.filter(p => p.text && !p.thought).map(p => p.text).join('');
+  if (!text) {
+    throw new Error('AIから回答の本文が返りませんでした。もう一度お試しください。');
+  }
+  return text;
+}
+
 async function testConnection() {
+  if (_apiInFlight) return;
   const apiKey = document.getElementById('apiKeyInput').value.trim();
   const status = document.getElementById('aiStatus');
   const btn = document.getElementById('testBtn');
-
   if (!apiKey) {
     status.textContent = 'キーを入力してください';
     status.className = 'ai-status error';
     return;
   }
-
-  btn.disabled = true;
+  _apiInFlight = true;
+  setApiButtonsDisabled(true);
   btn.textContent = 'テスト中...';
   status.textContent = '接続確認中...';
   status.className = 'ai-status';
-
-  const testPrompt = 'こんにちは。「OK」とだけ返答してください。';
-
   try {
-    {
-
-      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + apiKey, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contents: [{ parts: [{ text: testPrompt }] }], generationConfig: { maxOutputTokens: 50 } })
-      });
-      if (!r.ok) { const e = await r.json().catch(()=>({})); throw new Error(r.status + ': ' + (e.error?.message || r.statusText)); }
-      await r.json();
-    }
-
+    await fetchGeminiGenerate(apiKey, {
+      contents: [{ parts: [{ text: 'こんにちは。「OK」とだけ返答してください。' }] }],
+      generationConfig: { maxOutputTokens: 50 }
+    });
     status.textContent = 'Gemini 3.5 Flash-Lite 接続成功 ✓';
     status.className = 'ai-status ok';
   } catch (e) {
-    const msg = e.message || String(e);
-    let label = '接続失敗';
-    if (msg.includes('401') || msg.includes('API key') || msg.includes('invalid')) label = 'キーが無効';
-    else if (msg.includes('403')) label = '権限エラー';
-    else if (msg.includes('429')) label = '制限超過';
-    else if (msg.includes('Failed to fetch') || msg.includes('NetworkError')) label = 'ネットワークエラー';
-    status.textContent = label + ' ✗  (' + msg.slice(0, 60) + ')';
+    status.textContent = '接続失敗 ✗　' + (e && e.message ? e.message : '原因不明のエラーです。もう一度お試しください。');
     status.className = 'ai-status error';
   } finally {
-    btn.disabled = false;
+    _apiInFlight = false;
+    setApiButtonsDisabled(false);
     btn.textContent = '接続テスト';
   }
 }
 
 async function runAnalysis() {
+  if (_apiInFlight) return;
   const inputs = collectInputs();
   const hasData = Object.values(inputs).some(v => v.trim() !== '');
   if (!hasData) { alert('患者情報を入力してください。'); return; }
-
   const apiKey = document.getElementById('apiKeyInput').value.trim();
-
   if (!apiKey) {
     alert('APIキーを設定してください。\n\n画面上部の「APIキー」欄に入力してください。');
     return;
   }
-
-  document.getElementById('analyzeBtn').disabled = true;
+  const analyzeBtn = document.getElementById('analyzeBtn');
+  const originalBtnHtml = analyzeBtn.innerHTML;
+  _apiInFlight = true;
+  setApiButtonsDisabled(true);
+  analyzeBtn.innerHTML = '分析中...（最大60秒ほどかかります）';
   document.getElementById('loading').classList.add('active');
   document.getElementById('results').classList.remove('active');
-
-  const prompt = buildPrompt(inputs);
-
   try {
-    const parsed = await callGemini(apiKey, prompt);
+    const parsed = await callGemini(apiKey, buildPrompt(inputs));
     renderResults(parsed);
   } catch (e) {
-    const errMsg = e.message || String(e);
-    let hint = '';
-    if (errMsg.includes('401') || errMsg.includes('invalid') || errMsg.includes('API key')) {
-      hint = '\n\n→ APIキーが正しいか確認してください。';
-    } else if (errMsg.includes('403')) {
-      hint = '\n\n→ APIキーの権限またはプランを確認してください。';
-    } else if (errMsg.includes('429')) {
-      hint = '\n\n→ APIの使用制限に達しました。しばらく待ってから再試行してください。';
-    }
-    alert('分析中にエラーが発生しました。\n' + errMsg + hint);
-    document.getElementById('analyzeBtn').disabled = false;
+    alert('分析できませんでした。\n' + (e && e.message ? e.message : '原因不明のエラーです。もう一度お試しください。'));
+  } finally {
+    // 成功・失敗どちらでも再分析できるようボタン状態を戻す
+    _apiInFlight = false;
+    setApiButtonsDisabled(false);
+    analyzeBtn.innerHTML = originalBtnHtml;
     document.getElementById('loading').classList.remove('active');
   }
 }
 
 // ── Gemini API ──
 async function callGemini(apiKey, prompt) {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`;
-  const response = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: {
-        maxOutputTokens: 8192,
-        responseMimeType: "application/json"
-      }
-    })
+  const data = await fetchGeminiGenerate(apiKey, {
+    contents: [{ parts: [{ text: prompt }] }],
+    generationConfig: {
+      maxOutputTokens: 8192,
+      responseMimeType: "application/json"
+    }
   });
-  if (!response.ok) {
-    const err = await response.json().catch(() => ({}));
-    throw new Error(`Gemini API エラー ${response.status}: ${err.error?.message || response.statusText}`);
-  }
-  const data = await response.json();
-  // Gemini thinking: parts may include thought blocks — collect only text parts
-  const parts = data.candidates?.[0]?.content?.parts || [];
-  const text = parts.filter(p => p.text && !p.thought).map(p => p.text).join('');
-  if (!text) {
-    // デバッグ用: 実際のレスポンス構造をエラーに含める
-    throw new Error('Gemini応答テキストなし。構造: ' + JSON.stringify(data).slice(0, 500));
-  }
-  return parseJSON(text);
+  return parseJSON(extractGeminiText(data));
 }
 
 // ── JSON parser ──
@@ -956,8 +1006,10 @@ function parseJSON(text) {
     return JSON.parse(clean);
   } catch (e) {
     const match = clean.match(/\{[\s\S]*\}/);
-    if (match) return JSON.parse(match[0]);
-    throw new Error('AIからの応答をJSONとして解析できませんでした。\n' + clean.slice(0, 200));
+    if (match) {
+      try { return JSON.parse(match[0]); } catch (e2) {}
+    }
+    throw new Error('AIの回答を読み取れる形式で受け取れませんでした。もう一度分析してください。入力が長い場合は短くすると改善することがあります。');
   }
 }
 
@@ -1003,16 +1055,17 @@ function buildPrompt(d) {
 ## 指示
 ヘンダーソンの14の基本的欲求それぞれについてstatusを判定し、以下のJSON形式で回答してください。
 各項目の分析は看護学生が理解しやすい平易な日本語で書いてください。
-項目のtitleは必ず次の14項目の正式名称を、id順にそのまま使ってください（言い換え・順序変更は禁止）：1 正常に呼吸する／2 適切に飲食する／3 排泄する／4 運動し、好ましい肢位を保持する／5 眠り、休息する／6 適当な衣類を選び、着脱する／7 衣類の調節と環境の調整で体温を正常に保持する／8 身体を清潔に保ち、身だしなみを整え、皮膚を保護する／9 環境の危険を避け、他者を傷つけない／10 感情や欲求を表出し、他者とコミュニケーションを持つ／11 自分の信仰に従って礼拝する／12 達成感のある仕事をする／13 遊び、またはレクリエーションに参加する／14 学習し、発見し、好奇心を満たす
+項目のtitleは必ず次の14項目の正式名称を、id順にそのまま使ってください（言い換え・順序変更は禁止）：${HENDERSON_ITEMS.map(h => h.id + ' ' + h.title).join('／')}
 
 【重要・出力量の削減ルール】
 - status が "fulfilled"（充足）または "unknown"（情報不足）の項目は、summary のみ返してください。assessment・evidence・nursing_points は空文字または空配列にしてください。
-- status が "unfulfilled"（未充足）または "partial"（部分充足）の項目のみ、assessment・evidence・nursing_pointsを詳しく記述してください。
+- status が "unfulfilled"（未充足）または "partial"（部分充足＝潜在的未充足）の項目のみ、assessment・evidence・nursing_pointsを詳しく記述してください。
+- 【判定用語の対応】partial は画面表示では「部分充足（潜在的未充足）」とし、④結論では「潜在的未充足」と判定してください。unfulfilled は④結論で「未充足」と判定してください。
 - assessment は次のアセスメント基準（思考ステップ）で書いてください：
   ①現在の状態（S・Oデータの統合と要約。数字や発言など根拠を含める。根拠が入力情報に存在しない内容は書かない）
   ②なぜその状態になっているか（要因の分析を【体力・身体機能面】【意志力・意欲・認識面】【知識・技術・理解面】【環境・サポート面】の4視点で分け、どれが一番大きな阻害要因かを示す）
   ③今後の予測（【強み】と【リスク】の両方を書く）
-  ④結論（「対象者は現在＜①の状態＞であり、＜②の要因＞によって＜③のリスク＞が生じるおそれがある。そのため、＜④看護の方向性・必要な援助＞が必要である。」の文章形式で締める。状態の判断として未充足／潜在的未充足の別も示す）
+  ④結論（「対象者は現在＜①の状態＞であり、＜②の要因＞によって＜③のリスク＞が生じるおそれがある。そのため、この項目は＜未充足／潜在的未充足＞と判断し、＜看護の方向性・必要な援助＞が必要である。」の文章形式で締める。＜未充足／潜在的未充足＞のスロットには、status が unfulfilled なら「未充足」、partial なら「潜在的未充足」を必ず入れること）
 - 入力情報にない事実・数値・発言を創作しないでください。情報が不足する視点は「情報不足」と書いてください。
 
 以下のJSONのみを返してください（コードブロックなし、前置き・後置きなし）：
@@ -1024,9 +1077,9 @@ function buildPrompt(d) {
       "title": "正常に呼吸する",
       "status": "fulfilled | partial | unfulfilled | unknown",
       "summary": "30字以内の一言判定理由（全項目必須）",
-      "assessment": "未充足・部分充足のみ：上記①〜④の思考ステップで書く（①現状の要約 ②要因分析4視点 ③強みとリスク ④結論文）。それ以外は空文字",
-      "evidence": ["未充足・部分充足のみ：根拠データ（3〜4個）。それ以外は空配列"],
-      "nursing_points": "未充足・部分充足のみ：観察・介入のポイント（2文）。それ以外は空文字"
+      "assessment": "未充足・部分充足（潜在的未充足）のみ：上記①〜④の思考ステップで書く（①現状の要約 ②要因分析4視点 ③強みとリスク ④未充足／潜在的未充足の判断を含む結論文）。それ以外は空文字",
+      "evidence": ["未充足・部分充足（潜在的未充足）のみ：入力情報にある根拠を、ある分だけ挙げる（個数のノルマはない。根拠がなければ無理に作らず空配列にし、assessmentに「情報不足」と書く）。それ以外は空配列"],
+      "nursing_points": "未充足・部分充足（潜在的未充足）のみ：観察・介入のポイント（2文）。それ以外は空文字"
     },
     ... (14項目すべて)
   ]
@@ -1034,24 +1087,13 @@ function buildPrompt(d) {
 
 statusの基準：
 - fulfilled：基本的欲求が現在満たされている
-- partial：部分的に満たされているが課題あり、または入院前は充足していたが現在は変化あり
+- partial：部分的に満たされているが不十分で、今後未充足になるおそれがある（＝潜在的未充足として扱う）、または入院前は充足していたが現在は変化あり
 - unfulfilled：明らかに充足されていない、または緊急性の高い問題あり
 - unknown：情報不足で判断困難`;
 }
 
 
-// ── ヘンダーソン14項目（正式名称をコード側で固定）──
-const HENDERSON_ITEMS = [
-  {id:1,title:"正常に呼吸する"},{id:2,title:"適切に飲食する"},{id:3,title:"排泄する"},
-  {id:4,title:"運動し、好ましい肢位を保持する"},{id:5,title:"眠り、休息する"},
-  {id:6,title:"適当な衣類を選び、着脱する"},{id:7,title:"衣類の調節と環境の調整で体温を正常に保持する"},
-  {id:8,title:"身体を清潔に保ち、身だしなみを整え、皮膚を保護する"},{id:9,title:"環境の危険を避け、他者を傷つけない"},
-  {id:10,title:"感情や欲求を表出し、他者とコミュニケーションを持つ"},{id:11,title:"自分の信仰に従って礼拝する"},
-  {id:12,title:"達成感のある仕事をする"},{id:13,title:"遊び、またはレクリエーションに参加する"},
-  {id:14,title:"学習し、発見し、好奇心を満たす"}
-];
 const INPUT_LABELS = {age_sex:"年齢・性別",diagnosis:"診断名・主疾患",treatment:"入院目的・治療内容",hospital_days:"入院日数・術後日数",pre_adl:"入院前 ADL・日常生活",pre_nutrition:"入院前 食事・栄養・水分",pre_elimination:"入院前 排泄",pre_sleep:"入院前 睡眠・休息",pre_role:"入院前 仕事・役割・趣味",pre_other:"入院前 既往歴・服薬・その他",vitals:"バイタルサイン・検査データ",resp_circ:"呼吸・循環状態",post_nutrition:"入院後 食事・栄養",post_elimination:"入院後 排泄",mobility:"運動・姿勢・安全",post_sleep_pain:"睡眠・疼痛・不安",hygiene:"清潔・皮膚状態",communication:"コミュニケーション・精神状態",clothing:"衣類の着脱",thermoreg:"体温調節・環境調整",belief:"信仰・価値観",recreation:"遊び・レクリエーション",learning:"学習・病気への理解",other_info:"その他"};
-const STATUS_LABELS = {fulfilled:"充足",partial:"部分充足",unfulfilled:"未充足",unknown:"情報不足"};
 
 function buildShareText() {
   const d = collectInputs();
@@ -1124,14 +1166,40 @@ function normalizeAnalysis(data){
   }
   return {items:items};
 }
+// ── 分析結果の鮮度（分析後に入力が編集されたら古い結果として警告する）──
+let _analysisInputSnapshot = null;
+function checkAnalysisFreshness() {
+  var stale = !!(window._lastAnalysis && _analysisInputSnapshot !== null &&
+    JSON.stringify(collectInputs()) !== _analysisInputSnapshot);
+  var notice = document.getElementById('staleNotice');
+  if (notice) notice.style.display = stale ? 'block' : 'none';
+  return stale;
+}
+function clearAnalysisFreshness() {
+  _analysisInputSnapshot = null;
+  var notice = document.getElementById('staleNotice');
+  if (notice) notice.style.display = 'none';
+}
+function confirmIfStale(actionLabel) {
+  if (!checkAnalysisFreshness()) return true;
+  return confirm('分析後に患者情報が編集されています。\n結果は編集前の入力に基づくため、現在の入力とは合っていない可能性があります。\n\n再分析せずに、このまま' + actionLabel + 'しますか？');
+}
+function confirmStaleBeforeLink() {
+  return confirmIfStale('連携先を開く（連携先には分析時点の結果が渡ります）');
+}
+
 function renderResults(data) {
   data = normalizeAnalysis(data);
   window._lastAnalysis = data;
+  _analysisInputSnapshot = JSON.stringify(collectInputs());
+  checkAnalysisFreshness();
+  // 分析後もそのまま再分析できるよう、分析ボタンを有効に戻す
+  document.getElementById('analyzeBtn').disabled = false;
   document.getElementById('loading').classList.remove('active');
   document.getElementById('results').classList.add('active');
 
   const items = data.items || [];
-  const statusLabel = { fulfilled: '充足', partial: '部分充足', unfulfilled: '未充足', unknown: '情報不足' };
+  const statusLabel = STATUS_LABELS;
   const needsDetail = s => s === 'unfulfilled' || s === 'partial';
 
   // Summary badges
@@ -1150,7 +1218,7 @@ function renderResults(data) {
 
   // ── Problem items (unfulfilled / partial) – full detail cards
   if (problemItems.length > 0) {
-    html += `<div class="results-section-label">要注意項目（未充足・部分充足）</div>`;
+    html += `<div class="results-section-label">要注意項目（未充足・部分充足（潜在的未充足））</div>`;
     html += problemItems.map((item, i) => {
       const idx = 'p' + i;
       const evidenceChips = (item.evidence || []).map(e => `<span class="chip">${escHtml14k(e)}</span>`).join('');
@@ -1231,8 +1299,8 @@ window.addEventListener('DOMContentLoaded', () => {
     bar.innerHTML = `
       <button type="button" onclick="downloadAssessmentTxt()" style="padding:8px 14px; background:#16a085; color:#fff; border:none; border-radius:6px; font-weight:bold; cursor:pointer;">📄 テキスト(.txt)で保存</button>
       <button type="button" onclick="copyAssessmentText()" style="padding:8px 14px; background:#0288d1; color:#fff; border:none; border-radius:6px; font-weight:bold; cursor:pointer;">📋 テキストをコピー</button>
-      <a href="https://masayukiosato-ops.github.io/kanrenzu/" target="_blank" style="padding:8px 14px; background:#d81b60; color:#fff; text-decoration:none; border-radius:6px; font-weight:bold;">🩺 この結果で関連図を作る →</a>
-      <a href="https://masayukiosato-ops.github.io/Nurse-techo/" target="_blank" style="padding:8px 14px; background:#5b8c5a; color:#fff; text-decoration:none; border-radius:6px; font-weight:bold;">📔 ナース手帖で記録を作る →</a>
+      <a href="https://masayukiosato-ops.github.io/kanrenzu/" target="_blank" onclick="return confirmStaleBeforeLink()" style="padding:8px 14px; background:#d81b60; color:#fff; text-decoration:none; border-radius:6px; font-weight:bold;">🩺 この結果で関連図を作る →</a>
+      <a href="https://masayukiosato-ops.github.io/Nurse-techo/" target="_blank" onclick="return confirmStaleBeforeLink()" style="padding:8px 14px; background:#5b8c5a; color:#fff; text-decoration:none; border-radius:6px; font-weight:bold;">📔 ナース手帖で記録を作る →</a>
     `;
     grid.parentNode.insertBefore(bar, grid);
   }
@@ -1269,6 +1337,7 @@ async function saveTextBlobIOSAware(blob, filename) {
 
 // テキストファイル（.txt）として保存（iPhoneは共有シート経由）
 async function downloadAssessmentTxt() {
+  if (!confirmIfStale('テキスト保存する（入力は最新、結果は分析時点のものになります）')) return;
   const saved = saveSharedAssessment();
   if (!saved._saved) alert('連携データの保存に失敗しました（' + (saved._saveError||'不明なエラー') + '）。テキスト保存は続けます。');
   const text = buildShareText();
@@ -1296,6 +1365,7 @@ function fallbackCopyText(text, done) {
 
 // クリップボードへコピー＆連携保存
 function copyAssessmentText() {
+  if (!confirmIfStale('コピー・連携保存する（入力は最新、結果は分析時点のものになります）')) return;
   const saved = saveSharedAssessment();
   if (!saved._saved) { alert('連携データの保存に失敗しました（' + (saved._saveError||'不明なエラー') + '）。コピーだけ行います。'); }
   const text = buildShareText();
@@ -1318,15 +1388,30 @@ function copyAssessmentText() {
     IDS.forEach(function(id){ var el=document.getElementById(id); if(el) values[id]=el.value; });
     try { localStorage.setItem('henderson_14_inputs', JSON.stringify({savedAt:new Date().toISOString(), values:values})); } catch(e) {}
   }
+  // ページを離れる・隠れる直前にも保存する（入力直後に移動しても失わない）
+  window.addEventListener('pagehide', save);
+  document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'hidden') save(); });
   window.addEventListener('DOMContentLoaded', function(){
     try {
       var raw = localStorage.getItem('henderson_14_inputs');
       if (raw) {
         var saved = JSON.parse(raw);
-        IDS.forEach(function(id){ var el=document.getElementById(id); if(el && saved.values && saved.values[id]) el.value=saved.values[id]; });
+        var restored = false;
+        IDS.forEach(function(id){ var el=document.getElementById(id); if(el && saved.values && saved.values[id]) { el.value=saved.values[id]; restored = true; } });
+        if (restored) {
+          var notice = document.getElementById('autosaveNotice');
+          if (notice) {
+            var when = saved.savedAt ? new Date(saved.savedAt).toLocaleString('ja-JP') : '日時不明';
+            notice.textContent = '前回入力した内容を復元しました（保存日時：' + when + '）。別の患者さんの場合は、下の「入力・結果・連携データをすべて削除」で消してから入力してください。';
+            notice.style.display = 'block';
+          }
+        }
       }
     } catch(e) {}
-    IDS.forEach(function(id){ var el=document.getElementById(id); if(el) el.addEventListener('input', save); });
+    IDS.forEach(function(id){ var el=document.getElementById(id); if(el) el.addEventListener('input', function(){
+      save();
+      if (typeof checkAnalysisFreshness === 'function') checkAnalysisFreshness();
+    }); });
   });
 })();
 </script>
@@ -1346,6 +1431,8 @@ window.addEventListener('DOMContentLoaded', () => {
   // 別患者混入防止: 全入力欄をいったんクリアしてから適用する
   document.querySelectorAll('#inputSection input, #inputSection textarea').forEach(function(el){ el.value=''; });
   window._lastAnalysis = null;
+  if (typeof clearAnalysisFreshness === 'function') clearAnalysisFreshness();
+  var an2=document.getElementById('autosaveNotice'); if(an2){an2.style.display='none'; an2.textContent='';}
   for (const key of Object.keys(map)) {
     const el = document.getElementById(map[key]);
     const v = payload.inputs[key];
