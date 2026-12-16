@@ -567,6 +567,7 @@ h1, h2, h3 { color: var(--series-primary-dark); }
 
   <!-- Input form -->
   <div id="inputSection">
+    <div role="alert" style="margin:12px 0;padding:10px 14px;background:#fff3cd;border:1px solid #e0a800;border-radius:8px;color:#664d03;font-size:13px;line-height:1.6;">⚠️ 患者さんを特定できる情報（氏名・ID等）は入力しないでください。入力内容はAI分析のためGoogle（Gemini）へ送信されます。</div>
     <div class="section-card">
       <div class="section-title">
         <span class="icon">①</span>基本情報
@@ -701,6 +702,7 @@ h1, h2, h3 { color: var(--series-primary-dark); }
       </div>
     </div>
 
+    <div style="text-align:right;margin:8px 0;"><button type="button" onclick="deleteAllData14k()" style="padding:8px 14px;background:none;border:1px solid #b53020;color:#b53020;border-radius:8px;cursor:pointer;font-size:13px;">🗑 入力・結果・連携データをすべて削除</button></div>
     <button class="btn-analyze" id="analyzeBtn" onclick="runAnalysis()">
       <span class="btn-icon">✦</span>
       14項目の充足状況を分析する
@@ -790,6 +792,19 @@ function collectInputs() {
 // ── AI設定（Gemini専用） ──
 let keyVisible = false;
 
+function escHtml14k(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+function isValidGeminiKey(v){return /^AIza[0-9A-Za-z_-]{20,}$/.test(String(v||'').trim());}
+function deleteAllData14k(){
+  if(!confirm('入力内容・アセスメント結果・連携データをこのブラウザからすべて削除しますか？\nAPIキーは削除されません。')) return;
+  ['henderson_14_inputs','shared_nursing_assessment_json','shared_nursing_assessment','nurse_techo_to_14k'].forEach(function(k){try{localStorage.removeItem(k);}catch(e){}});
+  document.querySelectorAll('#inputSection input, #inputSection textarea').forEach(function(el){el.value='';});
+  window._lastAnalysis=null;
+  var g=document.getElementById('itemsGrid'); if(g) g.innerHTML='';
+  var b=document.getElementById('summaryBadges'); if(b) b.innerHTML='';
+  document.getElementById('results').classList.remove('active');
+  document.getElementById('analyzeBtn').disabled=false;
+  alert('入力・結果・連携データを削除しました。');
+}
 function initGeminiKey() {
   // 旧版で他社AIを選んでいた場合の保存値は使わず、共通キーだけを復元する
   try { localStorage.removeItem('ai_provider_14k'); } catch (e) {}
@@ -803,8 +818,11 @@ function onKeyInput() {
   const key = document.getElementById('apiKeyInput').value.trim();
   const status = document.getElementById('aiStatus');
   if (!key) {
-    status.textContent = 'キー未設定';
+    status.textContent = localStorage.getItem('gemini_api_key') ? '保存済みキーあり（欄を空にしても消えません）' : 'キー未設定';
     status.className = 'ai-status';
+  } else if (!isValidGeminiKey(key)) {
+    status.textContent = 'キー形式を確認中（保存していません）';
+    status.className = 'ai-status error';
   } else {
     status.textContent = 'キー設定済み ✓';
     status.className = 'ai-status ok';
@@ -1051,7 +1069,7 @@ function buildShareText() {
       const title = canon ? canon.title : item.title;
       lines.push(`◆${item.id}. ${title}【${STATUS_LABELS[item.status]||item.status}】${item.summary||""}`);
       if (item.assessment) lines.push(`  根拠：${item.assessment}`);
-      if (Array.isArray(item.evidence) && item.evidence.length) lines.push(`  データ：${item.evidence.join("／")}`);
+      if (Array.isArray(item.evidence) && item.evidence.length) lines.push(`  データ：${item.evidence.map(String).join("／")}`);
       if (item.nursing_points) lines.push(`  看護のポイント：${item.nursing_points}`);
     }
   }
@@ -1072,15 +1090,42 @@ function saveSharedAssessment() {
   try {
     localStorage.setItem('shared_nursing_assessment_json', JSON.stringify(payload));
     localStorage.setItem('shared_nursing_assessment', text);
-  } catch(e) {}
+    payload._saved = true;
+  } catch(e) { payload._saved = false; payload._saveError = e && e.message ? e.message : String(e); }
   return payload;
 }
 
-function renderResults(data) {
-  if (data && Array.isArray(data.items)) {
-    data.items.sort((a,b)=>a.id-b.id);
-    data.items.forEach(item=>{ const canon=HENDERSON_ITEMS.find(h=>h.id===item.id); if(canon) item.title=canon.title; });
+function normalizeAnalysis(data){
+  var raw = (data && Array.isArray(data.items)) ? data.items : [];
+  var validStatus = {fulfilled:1,partial:1,unfulfilled:1,unknown:1};
+  var byId = {};
+  raw.forEach(function(it){
+    if(!it || typeof it!=='object') return;
+    var id = parseInt(it.id,10);
+    if(!(id>=1 && id<=14)) return;
+    var canon = HENDERSON_ITEMS.find(function(h){return h.id===id;});
+    var ev = it.evidence;
+    if(typeof ev==='string') ev = ev ? [ev] : [];
+    if(!Array.isArray(ev)) ev = [];
+    byId[id] = {
+      id:id,
+      title: canon ? canon.title : String(it.title||''),
+      status: validStatus[it.status] ? it.status : 'unknown',
+      summary: String(it.summary||''),
+      assessment: String(it.assessment||''),
+      evidence: ev.map(function(e){return String(e);}),
+      nursing_points: String(it.nursing_points||'')
+    };
+  });
+  var items=[];
+  for(var i=1;i<=14;i++){
+    if(byId[i]) items.push(byId[i]);
+    else { var c=HENDERSON_ITEMS.find(function(h){return h.id===i;}); items.push({id:i,title:c?c.title:'',status:'unknown',summary:'AI応答にこの項目がありませんでした',assessment:'',evidence:[],nursing_points:''}); }
   }
+  return {items:items};
+}
+function renderResults(data) {
+  data = normalizeAnalysis(data);
   window._lastAnalysis = data;
   document.getElementById('loading').classList.remove('active');
   document.getElementById('results').classList.add('active');
@@ -1108,21 +1153,21 @@ function renderResults(data) {
     html += `<div class="results-section-label">要注意項目（未充足・部分充足）</div>`;
     html += problemItems.map((item, i) => {
       const idx = 'p' + i;
-      const evidenceChips = (item.evidence || []).map(e => `<span class="chip">${e}</span>`).join('');
+      const evidenceChips = (item.evidence || []).map(e => `<span class="chip">${escHtml14k(e)}</span>`).join('');
       return `
         <div class="item-card status-${item.status} open" id="card-${idx}">
           <div class="item-header" onclick="toggleCard('${idx}')">
             <div class="item-number">${item.id}</div>
             <div class="item-title-wrap">
-              <div class="item-need-title">${item.title}</div>
-              <span class="status-label">${statusLabel[item.status]}　${item.summary || ''}</span>
+              <div class="item-need-title">${escHtml14k(item.title)}</div>
+              <span class="status-label">${statusLabel[item.status]}　${escHtml14k(item.summary || '')}</span>
             </div>
             <span class="item-chevron">▼</span>
           </div>
           <div class="item-body">
             ${item.assessment ? `<div class="analysis-section">
               <div class="analysis-label">アセスメント</div>
-              <div class="analysis-text">${item.assessment}</div>
+              <div class="analysis-text" style="white-space:pre-wrap;">${escHtml14k(item.assessment)}</div>
             </div>` : ''}
             ${evidenceChips ? `<div class="analysis-section">
               <div class="analysis-label">根拠となる情報</div>
@@ -1130,7 +1175,7 @@ function renderResults(data) {
             </div>` : ''}
             ${item.nursing_points ? `<div class="analysis-section" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
               <div class="analysis-label">看護のポイント</div>
-              <div class="analysis-text" style="color:var(--teal);">${item.nursing_points}</div>
+              <div class="analysis-text" style="color:var(--teal);white-space:pre-wrap;">${escHtml14k(item.nursing_points)}</div>
             </div>` : ''}
           </div>
         </div>`;
@@ -1144,9 +1189,9 @@ function renderResults(data) {
       okItems.map(item => `
         <div class="ok-item status-${item.status}">
           <span class="ok-num">${item.id}</span>
-          <span class="ok-title">${item.title}</span>
+          <span class="ok-title">${escHtml14k(item.title)}</span>
           <span class="ok-status-label badge badge-${item.status}">${statusLabel[item.status]}</span>
-          <span class="ok-summary">${item.summary || ''}</span>
+          <span class="ok-summary">${escHtml14k(item.summary || '')}</span>
         </div>`).join('') +
       `</div>`;
   }
@@ -1173,8 +1218,8 @@ window.addEventListener('DOMContentLoaded', () => {
   if (keyInput) {
     keyInput.addEventListener('input', () => {
       const v = keyInput.value.trim();
-      if (v) localStorage.setItem('gemini_api_key', v);
-      else localStorage.removeItem('gemini_api_key');
+      // 空欄では共有キーを消さない。形式が正しいキーだけ保存・伝播する
+      if (isValidGeminiKey(v)) { try{localStorage.setItem('gemini_api_key', v);}catch(e){} }
     });
   }
 
@@ -1208,7 +1253,7 @@ async function saveTextBlobIOSAware(blob, filename) {
       }
     } catch (e) {
       if (e && e.name === 'AbortError') return false; // ユーザーが共有をキャンセル
-      // 共有が使えなければ下のダウンロード／表示にフォールバック
+      alert('共有シートでの保存に失敗しました（' + (e && e.message ? e.message : e) + '）。ダウンロード方式で再試行します。');
     }
   }
   const url = URL.createObjectURL(blob);
@@ -1224,11 +1269,13 @@ async function saveTextBlobIOSAware(blob, filename) {
 
 // テキストファイル（.txt）として保存（iPhoneは共有シート経由）
 async function downloadAssessmentTxt() {
-  saveSharedAssessment();
+  const saved = saveSharedAssessment();
+  if (!saved._saved) alert('連携データの保存に失敗しました（' + (saved._saveError||'不明なエラー') + '）。テキスト保存は続けます。');
   const text = buildShareText();
   if (!text.trim()) return alert('先にアセスメントを実行してください。');
   const blob = new Blob(['\uFEFF' + text], { type: 'text/plain;charset=utf-8' });
-  await saveTextBlobIOSAware(blob, `ヘンダーソン14項目_${new Date().toISOString().slice(0, 10)}.txt`);
+  const okSave = await saveTextBlobIOSAware(blob, `ヘンダーソン14項目_${new Date().toISOString().slice(0, 10)}.txt`);
+  if (okSave === false) alert('保存をキャンセルしました。ファイルは保存されていません。');
 }
 
 // clipboard APIが使えない環境（iPhoneの一部）向けのフォールバック
@@ -1244,12 +1291,13 @@ function fallbackCopyText(text, done) {
   try { ok = document.execCommand('copy'); } catch (e) {}
   ta.remove();
   if (ok) done();
-  else alert('自動コピーできませんでした。連携保存は済んでいます。関連図ツールの「14項目から引用」を押してください。');
+  else alert('自動コピーできませんでした。テキストを手動でコピーしてください。');
 }
 
 // クリップボードへコピー＆連携保存
 function copyAssessmentText() {
-  saveSharedAssessment();
+  const saved = saveSharedAssessment();
+  if (!saved._saved) { alert('連携データの保存に失敗しました（' + (saved._saveError||'不明なエラー') + '）。コピーだけ行います。'); }
   const text = buildShareText();
   if (!text.trim()) return alert('先にアセスメントを実行してください。');
   const done = () => alert('アセスメント結果をコピーし、関連図ツールへ連携保存しました！');
@@ -1294,12 +1342,18 @@ window.addEventListener('DOMContentLoaded', () => {
     try { localStorage.removeItem('nurse_techo_to_14k'); } catch(e) {}
     return;
   }
-  const map = { vitals:'vitals', resp_circ:'resp_circ', communication:'communication', other_info:'other_info', learning:'learning' };
+  const map = { age_sex:'age_sex', diagnosis:'diagnosis', treatment:'treatment', hospital_days:'hospital_days', pre_other:'pre_other', vitals:'vitals', resp_circ:'resp_circ', communication:'communication', other_info:'other_info', learning:'learning' };
+  // 別患者混入防止: 全入力欄をいったんクリアしてから適用する
+  document.querySelectorAll('#inputSection input, #inputSection textarea').forEach(function(el){ el.value=''; });
+  window._lastAnalysis = null;
   for (const key of Object.keys(map)) {
     const el = document.getElementById(map[key]);
     const v = payload.inputs[key];
-    if (el && v) { el.value = v; el.dispatchEvent(new Event('input', {bubbles:true})); }
+    if (el && v) { el.value = v; }
   }
+  // 自動保存を新しい患者の内容で上書きする
+  var first = document.getElementById('age_sex');
+  if (first) first.dispatchEvent(new Event('input', {bubbles:true}));
   try { localStorage.removeItem('nurse_techo_to_14k'); } catch(e) {}
   alert('ナース手帖の記録を流し込みました。内容を確認して「分析する」を押してください。');
 });
