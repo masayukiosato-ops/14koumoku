@@ -583,7 +583,7 @@ h1{overflow-wrap:anywhere}
   <span class="ai-select">Gemini 3.5 Flash-Lite (Google・無料枠)</span>
   <div class="ai-key-wrap">
     <label>APIキー</label>
-    <input class="ai-key-input" id="apiKeyInput" type="password" placeholder="AIza... (Google AI Studio APIキー)" oninput="onKeyInput()">
+    <input class="ai-key-input" id="apiKeyInput" type="password" placeholder="APIキー（Google AI Studio）" oninput="onKeyInput()">
     <button class="ai-key-toggle" onclick="toggleKeyVisibility()">表示</button>
   </div>
   <button class="ai-test-btn" id="testBtn" onclick="testConnection()">接続テスト</button>
@@ -594,7 +594,7 @@ h1{overflow-wrap:anywhere}
 
   <!-- Input form -->
   <div id="inputSection">
-    <div role="alert" style="margin:12px 0;padding:10px 14px;background:#fff3cd;border:1px solid #e0a800;border-radius:8px;color:#664d03;font-size:13px;line-height:1.6;">⚠️ 患者さんを特定できる情報（氏名・ID等）は入力しないでください。入力内容はAI分析のためGoogle（Gemini）へ送信されます。</div>
+    <div role="alert" style="margin:12px 0;padding:10px 14px;background:#fff3cd;border:1px solid #e0a800;border-radius:8px;color:#664d03;font-size:13px;line-height:1.6;">⚠️ 患者さんを特定できる情報（氏名・ID等）は入力しないでください。入力内容はAI分析のためGoogle（Gemini）へ送信されます。<br>OK例：「70代男性、肺炎で入院中、退院調整中」／NG例：氏名・生年月日・病院名・病棟名・入院日、珍しい疾患＋職種＋家族構成など、組み合わせで特定できる情報。<br>使用前に学校・実習先の生成AI利用規定を確認してください。許可されていない場合はAI機能を使わず、入力・整理機能のみ使ってください。</div>
     <div id="autosaveNotice" role="status" style="display:none;margin:12px 0;padding:10px 14px;background:#e6f5f0;border:1px solid #52b89a;border-radius:8px;color:#0a5c47;font-size:13px;line-height:1.6;"></div>
     <div class="section-card">
       <div class="section-title">
@@ -827,7 +827,7 @@ function collectInputs() {
 let keyVisible = false;
 
 function escHtml14k(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
-function isValidGeminiKey(v){return /^AIza[0-9A-Za-z_-]{20,}$/.test(String(v||'').trim());}
+function isValidGeminiKey(v){return /^(AIza|AQ\.)[0-9A-Za-z_.-]{20,}$/.test(String(v||'').trim());}
 function deleteAllData14k(){
   if(!confirm('入力内容・アセスメント結果・連携データをこのブラウザからすべて削除しますか？\nAPIキーは削除されません。')) return;
   ['henderson_14_inputs','shared_nursing_assessment_json','shared_nursing_assessment','nurse_techo_to_14k'].forEach(function(k){try{localStorage.removeItem(k);}catch(e){}});
@@ -845,7 +845,7 @@ function initGeminiKey() {
   // 旧版で他社AIを選んでいた場合の保存値は使わず、共通キーだけを復元する
   try { localStorage.removeItem('ai_provider_14k'); } catch (e) {}
   const keyInput = document.getElementById('apiKeyInput');
-  keyInput.placeholder = 'AIza... (Google AI Studio APIキー)';
+  keyInput.placeholder = 'APIキー（Google AI Studio）';
   keyInput.value = localStorage.getItem('gemini_api_key') || '';
   onKeyInput();
 }
