@@ -566,10 +566,23 @@ h1{overflow-wrap:anywhere}
   .ai-select{max-width:100%;white-space:normal}
   .app-header h1{font-size:19px}
 }
+/* ── 使い方モーダル（説明は別窓） ── */
+.help-open-btn{background:#fff;border:1px solid var(--series-border);border-radius:999px;padding:4px 12px;font-size:.85rem;font-weight:700;color:var(--series-primary-dark);cursor:pointer}
+#helpModal{display:none;position:fixed;inset:0;z-index:2000;background:rgba(20,35,30,.55);padding:14px;overflow-y:auto}
+#helpModal.open{display:block}
+.help-dialog{max-width:640px;margin:24px auto;background:#fff;border-radius:14px;padding:20px 20px 16px;box-shadow:0 8px 30px rgba(0,0,0,.25);line-height:1.7;font-size:.92rem}
+.help-dialog h2{margin:0 0 4px;font-size:1.15rem}
+.help-dialog h3{margin:16px 0 4px;font-size:1rem;color:var(--series-primary-dark);border-bottom:2px solid #e3efe9;padding-bottom:2px}
+.help-dialog p,.help-dialog li{margin:4px 0}
+.help-dialog ol,.help-dialog ul{margin:4px 0;padding-left:22px}
+.help-dialog .small{font-size:.82rem;color:#666}
+.help-close-btn{display:block;width:100%;margin-top:18px;padding:14px;font-size:1rem;background:var(--series-primary);color:#fff;border:none;border-radius:10px;font-weight:700;cursor:pointer}
+.help-warn{background:#fff3cd;border:1px solid #e0a800;border-radius:8px;padding:10px 12px;color:#664d03}
+@media print{#helpModal,.help-open-btn{display:none!important}}
 </style>
 </head>
 <body>
-<header class="series-header"><a class="series-brand" href="https://masayukiosato-ops.github.io/">🩺 看護実習サポート</a><nav class="series-nav"><a class="series-nav-link active" href="https://masayukiosato-ops.github.io/14koumoku/">14項目</a><a class="series-nav-link" href="https://masayukiosato-ops.github.io/Nurse-techo/">ナース手帖</a><a class="series-nav-link" href="https://masayukiosato-ops.github.io/kanrenzu/">関連図</a><a class="series-nav-link" href="https://masayukiosato-ops.github.io/matome/">まとめ</a><a class="series-nav-link" href="https://masayukiosato-ops.github.io/Shinzo/Shinzo.html">心電図</a><a class="series-nav-link" href="https://masayukiosato-ops.github.io/">🏠 ハブ</a></nav></header>
+<header class="series-header"><a class="series-brand" href="https://masayukiosato-ops.github.io/">🩺 看護実習サポート</a><nav class="series-nav"><a class="series-nav-link active" href="https://masayukiosato-ops.github.io/14koumoku/">14項目</a><a class="series-nav-link" href="https://masayukiosato-ops.github.io/Nurse-techo/">ナース手帖</a><a class="series-nav-link" href="https://masayukiosato-ops.github.io/kanrenzu/">関連図</a><a class="series-nav-link" href="https://masayukiosato-ops.github.io/matome/">まとめ</a><a class="series-nav-link" href="https://masayukiosato-ops.github.io/Shinzo/Shinzo.html">心電図</a><a class="series-nav-link" href="https://masayukiosato-ops.github.io/">🏠 ハブ</a><button type="button" class="help-open-btn" onclick="openHelp()">？ 使い方</button></nav></header>
 
 
 <header class="app-header">
@@ -594,7 +607,7 @@ h1{overflow-wrap:anywhere}
 
   <!-- Input form -->
   <div id="inputSection">
-    <div role="alert" style="margin:12px 0;padding:10px 14px;background:#fff3cd;border:1px solid #e0a800;border-radius:8px;color:#664d03;font-size:13px;line-height:1.6;">⚠️ 患者さんを特定できる情報（氏名・ID等）は入力しないでください。入力内容はAI分析のためGoogle（Gemini）へ送信されます。<br>OK例：「70代男性、肺炎で入院中、退院調整中」／NG例：氏名・生年月日・病院名・病棟名・入院日、珍しい疾患＋職種＋家族構成など、組み合わせで特定できる情報。<br>使用前に学校・実習先の生成AI利用規定を確認してください。許可されていない場合はAI機能を使わず、入力・整理機能のみ使ってください。</div>
+    <div role="alert" style="margin:12px 0;padding:10px 14px;background:#fff3cd;border:1px solid #e0a800;border-radius:8px;color:#664d03;font-size:13px;line-height:1.6;">⚠️ 患者さんを特定できる情報は入力しないでください（AI使用時はGoogleへ送信されます）。OK例「70代男性、肺炎で入院中」／NG例：氏名・病院名・入院日など。学校・実習先のAI規定も確認を。詳しくは <button type="button" class="help-open-btn" onclick="openHelp()">？ 使い方</button></div>
     <div id="autosaveNotice" role="status" style="display:none;margin:12px 0;padding:10px 14px;background:#e6f5f0;border:1px solid #52b89a;border-radius:8px;color:#0a5c47;font-size:13px;line-height:1.6;"></div>
     <div class="section-card">
       <div class="section-title">
@@ -752,7 +765,7 @@ h1{overflow-wrap:anywhere}
     </div>
 
     <div class="alert-box">
-      ⚠️ AIの出力は、考える順番を示す参考例です。丸写しせず、自分の言葉で書き直してください。根拠が自分の観察と合っているか、必ず確かめてください。実際の看護記録・臨床判断は必ず指導者・担当看護師の確認のもとで行ってください。
+      ⚠️ AIの出力は、考える順番を示す参考例です。丸写しせず、自分の言葉で書き直してください。根拠が自分の観察と合っているか、必ず確かめてください。詳しくは <button type="button" class="help-open-btn" onclick="openHelp()">？ 使い方</button>
     </div>
 
     <div id="staleNotice" role="alert" style="display:none;margin-bottom:16px;padding:12px 16px;background:#fff3cd;border:1px solid #e0a800;border-radius:8px;color:#664d03;font-size:13px;line-height:1.7;">⚠️ 分析後に患者情報が編集されています。下の結果は編集前の入力に基づくため、現在の入力とは合っていない可能性があります。入力画面に戻って再分析してください。コピー・保存・他ツールへの連携を行う場合は、確認メッセージが出ます。</div>
@@ -771,6 +784,58 @@ h1{overflow-wrap:anywhere}
 <footer class="app-footer">
   ヘンダーソン看護論 14の基本的欲求に基づくアセスメント支援ツール &nbsp;|&nbsp; 看護学習用
 </footer>
+
+<div id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpTitle" onclick="if(event.target===this)closeHelp()">
+<div class="help-dialog">
+<h2 id="helpTitle">？ 14項目アセスメントの使い方</h2>
+<p class="small">初めての方へ。あとからでも上の「？ 使い方」ボタンで開けます。</p>
+<h3>3ステップで分析する</h3>
+<ol>
+<li><b>項目ごとに入力する：</b>①基本情報、②入院前の生活状況、③入院後の状態を、分かる範囲で入力します。空欄が多い項目は「情報不足」になります。入力はこのブラウザに自動保存され、次回開くと復元されます。</li>
+<li><b>分析する：</b>画面上部にGeminiのAPIキー（Google AI Studio）を入れて「接続テスト」で確認し、「14項目の充足状況を分析する」を押します（最大60秒ほどかかります）。</li>
+<li><b>結果を読み、自分の言葉に直す：</b>要注意項目（未充足・部分充足）には詳しいアセスメントが出ます。充足・情報不足の項目は一覧で確認します。</li>
+</ol>
+<h3>判定とアセスメントの読み方</h3>
+<ul>
+<li><b>充足</b>：欲求が満たされている／<b>未充足</b>：満たされていない／<b>情報不足</b>：入力が足りず判断できない。</li>
+<li><b>部分充足は「潜在的未充足」として扱います。</b>今は部分的に満たされていても、今後未充足になるおそれがある状態で、④結論でも「潜在的未充足」と判定されます。</li>
+<li>要注意項目のアセスメントは、<b>①現在の状態</b>（根拠の統合と要約）→<b>②要因分析</b>（体力・身体機能／意志力・意欲・認識／知識・技術・理解／環境・サポートの4視点）→<b>③将来予測</b>（強みとリスク）→<b>④結論</b>（未充足／潜在的未充足の判断と必要な援助）の順です。</li>
+</ul>
+<h3>連携・保存</h3>
+<ul>
+<li>分析結果は自動で連携保存されます。結果画面のボタンから「テキスト(.txt)で保存」「テキストをコピー」ができます。</li>
+<li>「この結果で関連図を作る」で関連図ツールへ、「ナース手帖で記録を作る」でナース手帖へ進めます。ナース手帖から記録を受け取って再アセスメントすることもできます。</li>
+<li>分析後に入力を直すと警告が出ます。再分析するか確認してから、コピー・保存・連携してください。</li>
+<li>別の患者さんに替える時は、入力画面下の「入力・結果・連携データをすべて削除」で消してから入力してください（APIキーは消えません）。</li>
+</ul>
+<h3>大事な約束</h3>
+<div class="help-warn">
+<ul>
+<li><b>患者さんを特定できる情報は入力しない。</b>OK例：「70代男性、肺炎で入院中、退院調整中」／NG例：氏名・生年月日・病院名・病棟名・入院日、珍しい疾患＋職種＋家族構成など組み合わせで特定できる情報。</li>
+<li>入力内容はAI分析のためGoogle（Gemini）へ送信されます。APIキーはこのブラウザ内にだけ保存されます。</li>
+<li><b>AIの出力は、考える順番を示す参考例です。丸写しせず、自分の言葉で書き直してください。</b>根拠が自分の観察と合っているか、必ず確かめてください。実際の看護記録・臨床判断は必ず指導者・担当看護師の確認のもとで行ってください。</li>
+<li>使用前に学校・実習先の生成AI利用規定を確認してください。許可されていない場合はAI機能を使わず、入力・整理機能のみ使ってください。学校・指導者の指示がある場合はそちらに従ってください。</li>
+</ul>
+</div>
+<h3>困ったとき</h3>
+<ul>
+<li>分析できない・キー未設定：画面上部のAPIキー欄にGoogle AI Studioのキーを入れ、「接続テスト」で確認してください。キーは4ツール共通で、このブラウザに保存されます。</li>
+<li>「情報不足」ばかり出る：その項目に関わる欄（入院前・入院後）に入力を足して、もう一度分析してください。</li>
+<li>エラーや60秒で中断する：通信環境を確認して再試行してください。入力を短くすると改善することがあります。入力内容は自動保存されているので消えていません。</li>
+<li>前回の患者さんの内容が残っている：復元のお知らせが出ます。別の患者さんの場合は、削除ボタンで消してから入力してください。</li>
+</ul>
+<button type="button" class="help-close-btn" id="helpCloseBtn" onclick="closeHelp()">閉じる</button>
+</div>
+</div>
+
+<script>
+// ── 使い方モーダル（初回のみ自動表示）──
+const HELP_SEEN_KEY='14koumoku_help_seen_v1';
+function openHelp(){var m=document.getElementById('helpModal');if(m){m.classList.add('open');var b=document.getElementById('helpCloseBtn');if(b)b.focus();}}
+function closeHelp(){var m=document.getElementById('helpModal');if(m)m.classList.remove('open');try{localStorage.setItem(HELP_SEEN_KEY,'1');}catch(e){}}
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeHelp();});
+document.addEventListener('DOMContentLoaded',function(){var seen=false;try{seen=localStorage.getItem(HELP_SEEN_KEY)==='1';}catch(e){}if(!seen)openHelp();});
+</script>
 
 <script>
 // ── ヘンダーソン14項目（正式名称。ここが唯一の定義で、プロンプト・表示・連携テキストはすべてこれを使う）──
