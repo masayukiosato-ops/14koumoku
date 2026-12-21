@@ -619,6 +619,13 @@ button{border-radius:999px}
 .help-close-btn{border-radius:999px;padding:15px;background:linear-gradient(135deg,#14b8a6,#0f766e);box-shadow:0 10px 22px rgba(13,148,136,.28)}
 @media(max-width:680px){.app-header{padding:26px 20px 2px}.app-header h1{font-size:22px}.ai-settings-bar{margin:14px 16px 0}.section-card{padding:20px;border-radius:20px}.container{padding:18px 14px 32px}}
 </style>
+<style>
+/* design-prototype-v2: API欄位置 */
+.api-prominent{outline:2px solid rgba(20,184,166,.55)!important;outline-offset:2px;box-shadow:0 14px 34px rgba(13,148,136,.20)!important}
+.api-at-bottom{margin-top:28px!important;margin-bottom:36px!important}
+</style>
+<style>@media print{.api-prominent,.api-at-bottom,.api-key-banner{display:none!important}}
+</style>
 </head>
 <body>
 <header class="series-header"><a class="series-brand" href="https://masayukiosato-ops.github.io/">🩺 看護実習サポート</a><nav class="series-nav"><a class="series-nav-link active" href="https://masayukiosato-ops.github.io/14koumoku/">14項目</a><a class="series-nav-link" href="https://masayukiosato-ops.github.io/Nurse-techo/">ナース手帖</a><a class="series-nav-link" href="https://masayukiosato-ops.github.io/kanrenzu/">関連図</a><a class="series-nav-link" href="https://masayukiosato-ops.github.io/matome/">まとめ</a><a class="series-nav-link" href="https://masayukiosato-ops.github.io/Shinzo/Shinzo.html">心電図</a><a class="series-nav-link" href="https://masayukiosato-ops.github.io/">🏠 ハブ</a><button type="button" class="help-open-btn" onclick="openHelp()">？ 使い方</button></nav></header>
@@ -1574,6 +1581,23 @@ window.addEventListener('DOMContentLoaded', () => {
   try { localStorage.removeItem('nurse_techo_to_14k'); } catch(e) {}
   alert('ナース手帖の記録を流し込みました。内容を確認して「分析する」を押してください。');
 });
+</script>
+<script>
+/* design-prototype-v2: APIキー欄の位置（未入力=上部で案内／入力済み=一番下） */
+(function(){
+  var box=document.querySelector('.ai-settings-bar'); if(!box) return;
+  var placeholder=document.createComment('api-box-original-position');
+  box.parentNode.insertBefore(placeholder,box);
+  function hasKey(){ try{ return !!(localStorage.getItem('gemini_api_key')||'').trim(); }catch(e){ return false; } }
+  function evaluate(){
+    if(hasKey()){ var c=document.querySelector('.container'); if(c&&c.parentNode) c.parentNode.insertBefore(box,c.nextSibling); else document.body.appendChild(box); box.classList.remove('api-prominent'); box.classList.add('api-at-bottom'); }
+    else{ if(placeholder.parentNode) placeholder.parentNode.insertBefore(box,placeholder.nextSibling); box.classList.add('api-prominent'); box.classList.remove('api-at-bottom'); }
+  }
+  box.querySelectorAll('input').forEach(function(el){ el.addEventListener('blur',function(){ setTimeout(evaluate,150); }); });
+  box.querySelectorAll('button').forEach(function(el){ el.addEventListener('click',function(){ setTimeout(evaluate,500); }); });
+  window.addEventListener('storage',function(e){ if(e.key==='gemini_api_key') evaluate(); });
+  evaluate();
+})();
 </script>
 </body>
 </html>
