@@ -580,6 +580,45 @@ h1{overflow-wrap:anywhere}
 .help-warn{background:#fff3cd;border:1px solid #e0a800;border-radius:8px;padding:10px 12px;color:#664d03}
 @media print{#helpModal,.help-open-btn{display:none!important}}
 </style>
+<style>
+/* design-prototype-v1: モダンデザイン試作（CSSのみ・機能変更なし、判定色は保持） */
+:root{--bg:#f7faf9;--surface:#fff;--surface2:#f3f7f5;--border:rgba(15,118,110,.10);--border2:rgba(15,118,110,.16);--text:#16211e;--text2:#4c5d57;--text3:#84948e;--radius:14px;--radius-lg:24px;--shadow:0 10px 30px rgba(15,60,55,.08);--shadow-lg:0 16px 40px rgba(15,60,55,.13);--series-bg:#f7faf9;--series-border:rgba(15,118,110,.14);--series-radius:24px}
+body{background:radial-gradient(1000px 440px at 50% -160px,rgba(45,212,191,.16),transparent 65%),linear-gradient(180deg,#fbfdfc,#f3f7f5)!important}
+.series-header{background:rgba(255,255,255,.78);backdrop-filter:blur(16px) saturate(1.5);-webkit-backdrop-filter:blur(16px) saturate(1.5);border-bottom:1px solid rgba(15,118,110,.10);box-shadow:0 8px 24px rgba(15,60,55,.07);padding:10px 16px}
+.series-nav-link,.help-open-btn{border:1px solid transparent;background:rgba(241,245,244,.9);padding:6px 14px}
+.series-nav-link:hover{border-color:rgba(13,148,136,.35)}
+.series-nav-link.active{background:linear-gradient(135deg,#14b8a6,#0f766e);border-color:transparent;box-shadow:0 8px 18px rgba(13,148,136,.30)}
+.app-header{background:transparent;color:var(--text);border-bottom:none;padding:34px 32px 6px;max-width:960px;margin:0 auto}
+.app-header h1{font-family:'Noto Sans JP',sans-serif;font-size:27px;font-weight:700;letter-spacing:.01em;color:var(--text)}
+.app-header p{color:var(--text2);font-size:13.5px}
+.ai-settings-bar{max-width:920px;margin:18px auto 0;background:rgba(255,255,255,.85);border:1px solid rgba(15,118,110,.10);border-radius:20px;box-shadow:0 10px 30px rgba(15,60,55,.08);padding:14px 18px}
+.ai-settings-bar label{color:var(--text2);font-weight:500}
+.ai-select{background:#f1f5f4;border:1px solid transparent;border-radius:999px;color:var(--text);padding:8px 14px}
+.ai-select option{background:#fff;color:var(--text)}
+.ai-key-input{background:#f1f5f4;border:1.5px solid transparent;border-radius:999px;color:var(--text);padding:9px 16px}
+.ai-key-input::placeholder{color:#9db0a9}
+.ai-key-input:focus{background:#fff;border-color:#2dd4bf;box-shadow:0 0 0 4px rgba(45,212,191,.18)}
+.ai-key-toggle,.ai-test-btn{background:#f1f5f4;border:1px solid transparent;border-radius:999px;color:var(--text2);padding:8px 14px}
+.ai-test-btn{background:linear-gradient(135deg,#14b8a6,#0f766e);color:#fff;font-weight:700;box-shadow:0 8px 18px rgba(13,148,136,.28)}
+.ai-status{color:var(--text3)}
+.container{padding:24px 20px 36px}
+.section-card{border:none;border-radius:24px;padding:26px;box-shadow:var(--shadow);margin-bottom:18px}
+.section-title{font-family:'Noto Sans JP',sans-serif;font-size:16px;font-weight:700;color:var(--text);border-bottom:none;padding-bottom:0;margin-bottom:18px}
+.section-title .icon{width:28px;height:28px;background:linear-gradient(145deg,#14b8a6,#0f766e);color:#fff;font-size:12px;box-shadow:0 6px 14px rgba(13,148,136,.30)}
+.form-label{font-size:12.5px;font-weight:700;color:var(--text2)}
+.form-input,.form-textarea,.form-select{background:#f3f6f5;border:1.5px solid transparent;border-radius:14px;padding:12px 14px;font-size:14px}
+.form-input:focus,.form-textarea:focus,.form-select:focus{background:#fff;border-color:#2dd4bf;box-shadow:0 0 0 4px rgba(45,212,191,.18)}
+button{border-radius:999px}
+.btn-analyze{background:linear-gradient(135deg,#14b8a6,#0f766e);border-radius:999px;padding:17px;font-size:16px;font-weight:700;box-shadow:0 14px 30px rgba(13,148,136,.32)}
+.tabs{background:#eef3f1;border-bottom:none;border-radius:999px;padding:5px;gap:4px}
+.tab-btn{flex:1;border-bottom:none;border-radius:999px;padding:10px 12px;margin-bottom:0}
+.tab-btn.active{background:#fff;color:#0f766e;border-bottom-color:transparent;box-shadow:0 4px 14px rgba(15,60,55,.10)}
+.item-card,.ok-items-list{border:none;border-radius:20px;box-shadow:var(--shadow)}
+.alert-box{border:none;border-radius:16px;padding:14px 18px}
+.help-dialog{border-radius:24px;padding:26px;box-shadow:0 24px 60px rgba(15,60,55,.25)}
+.help-close-btn{border-radius:999px;padding:15px;background:linear-gradient(135deg,#14b8a6,#0f766e);box-shadow:0 10px 22px rgba(13,148,136,.28)}
+@media(max-width:680px){.app-header{padding:26px 20px 2px}.app-header h1{font-size:22px}.ai-settings-bar{margin:14px 16px 0}.section-card{padding:20px;border-radius:20px}.container{padding:18px 14px 32px}}
+</style>
 </head>
 <body>
 <header class="series-header"><a class="series-brand" href="https://masayukiosato-ops.github.io/">🩺 看護実習サポート</a><nav class="series-nav"><a class="series-nav-link active" href="https://masayukiosato-ops.github.io/14koumoku/">14項目</a><a class="series-nav-link" href="https://masayukiosato-ops.github.io/Nurse-techo/">ナース手帖</a><a class="series-nav-link" href="https://masayukiosato-ops.github.io/kanrenzu/">関連図</a><a class="series-nav-link" href="https://masayukiosato-ops.github.io/matome/">まとめ</a><a class="series-nav-link" href="https://masayukiosato-ops.github.io/Shinzo/Shinzo.html">心電図</a><a class="series-nav-link" href="https://masayukiosato-ops.github.io/">🏠 ハブ</a><button type="button" class="help-open-btn" onclick="openHelp()">？ 使い方</button></nav></header>
